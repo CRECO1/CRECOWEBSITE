@@ -18,7 +18,7 @@ import { breadcrumbList } from '@/lib/schema';
 export const metadata: Metadata = {
   title: "What's My Commercial Property Worth? | CRECO",
   description:
-    "What's your commercial property worth? Tell us about it in 20 seconds and get a free Broker Opinion of Value from CRECO's broker — San Antonio & the Texas Hill Country.",
+    "What's your commercial property worth? Leave your name, email and the property address and get a free Broker Opinion of Value from CRECO's broker — San Antonio & the Texas Hill Country.",
   keywords: [
     'commercial property valuation texas',
     'what is my commercial property worth',
@@ -45,8 +45,8 @@ export const metadata: Metadata = {
 const HOW_IT_WORKS = [
   {
     icon: Calculator,
-    title: 'Tell us about the property',
-    body: "Address, type, size and how it's used — no financials needed. If it's leased, add the annual rent for an instant range. About 20 seconds.",
+    title: 'Tell us where to send it',
+    body: "Your name, email and the property address — that's all we need. Type, size and use are optional, and if it's leased you can add the annual rent for an instant range.",
   },
   {
     icon: TrendingUp,
@@ -131,7 +131,7 @@ export default function PropertyValuationPage() {
                 What's your Texas commercial property worth?
               </h1>
               <p className="text-body-lg text-white/70 leading-relaxed mb-4 max-w-2xl">
-                Tell us about your property in about 20 seconds and get a free Broker Opinion of Value — real comparable sales, not a tax-roll guess.
+                Leave your name, email and the property address and get a free Broker Opinion of Value — real comparable sales, not a tax-roll guess.
               </p>
               <p className="text-body text-white/60 leading-relaxed max-w-2xl">
                 Prepared personally by Zachary A. Stovall, CRECO&apos;s broker/owner. Free, no obligation.

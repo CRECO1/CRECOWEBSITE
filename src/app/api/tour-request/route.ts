@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
     const name = clampString(rawName, MAX_LEN.name);
     const phone = safePhone(rawPhone);
     if (!name) return NextResponse.json({ error: 'Name is required' }, { status: 400 });
-    if (!phone) return NextResponse.json({ error: 'Phone is required' }, { status: 400 });
+    // Phone is optional: name + email + a date/time are all a tour request needs.
 
     // Date/time validation — basic shape, not full calendar correctness
     if (!preferredDate || typeof preferredDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(preferredDate)) {
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
       const { data, error } = await supabase.from('leads').insert([{
         name,
         email,
-        phone,
+        phone: phone || null,
         message: messageBody,
         property_interest: listingTitle || listingSlug || null,
         source: 'tour-request',
@@ -221,7 +221,7 @@ export async function POST(req: NextRequest) {
 
       // Also create the contact in the CRM (owner: the broker). Non-blocking.
       await sendLeadToCrm({
-        name, email, phone,
+        name, email, phone: phone || null,
         ...leadCrmOwners(getLeadOwner({ listingSlug })),
         message: [listingTitle || listingSlug, preferredDate, preferredTime].filter(Boolean).join(' · ') || null,
         source: `website — crecotx.com (tour request${listingSlug ? `: ${listingSlug}` : ''})`,
@@ -256,7 +256,7 @@ export async function POST(req: NextRequest) {
       source: 'tour-request',
       name,
       email,
-      phone,
+      phone: phone || null,
       property_interest: listingTitle || listingSlug || null,
       listing_slug: listingSlug || null,
       message: notes || null,
@@ -380,7 +380,7 @@ export async function POST(req: NextRequest) {
               <tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Format</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0">${safeFormat}</td></tr>
               <tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Name</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0">${safeName}</td></tr>
               <tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Email</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0"><a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></td></tr>
-              <tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Phone</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0"><a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a></td></tr>
+              <tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Phone</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0">${phone ? `<a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a>` : '<span style="color:#999">not provided — reply by email</span>'}</td></tr>
               ${safeNotes ? `<tr><td style="padding:8px 12px;background:#FAFAF8;border:1px solid #E8E5E0"><strong>Notes</strong></td><td style="padding:8px 12px;border:1px solid #E8E5E0;white-space:pre-line">${safeNotes}</td></tr>` : ''}
             </table>
             <div style="margin:24px 0;padding:18px 20px;background:#1A1A1A;border-radius:10px;text-align:center">

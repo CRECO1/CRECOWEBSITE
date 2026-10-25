@@ -107,9 +107,10 @@ export const BUSINESS = {
     // canonical, stable identity URL; the review link is a call to action,
     // not an identity, so it does not belong in sameAs.
     'https://www.google.com/maps?cid=112850793807045067',
-    // TODO(Zack): LinkedIn company page — footer links linkedin.com/company/crecotx, which returned 404
-    // TODO(Zack): Facebook page — footer links facebook.com/crecotx (unverified)
-    // TODO(Zack): Instagram — footer links instagram.com/crecotx (unverified)
+    // TODO(Zack): LinkedIn company page and Facebook page — linkedin.com/company/crecotx is a 404 and
+    // facebook.com/crecotx is unavailable, so both were removed from the footer (Oct 2026). Add the
+    // real URLs here and in Footer.tsx once the pages exist.
+    // TODO(Zack): Instagram — footer links instagram.com/crecotx (page loads; ownership unconfirmed)
     // TODO(Zack): Crexi company/broker profile URL
   ],
 } as const;

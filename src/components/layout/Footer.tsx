@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Mail, MapPin, Facebook, Instagram } from 'lucide-react';
+import { Mail, MapPin, Instagram } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { NewsletterSignup } from '@/components/forms/NewsletterSignup';
 import { BRAND_LEGAL_NAME, BRAND_NAME, BRAND_TREC_LICENSE, CANONICAL_DESCRIPTION } from '@/lib/brand';
@@ -76,16 +76,13 @@ export function Footer() {
                 {CANONICAL_DESCRIPTION}
               </p>
               <div className="flex gap-4">
-                <a href="https://facebook.com/crecotx" target="_blank" rel="noopener noreferrer" aria-label="Facebook"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:border-gold hover:text-gold md:h-10 md:w-10">
-                  <Facebook className="h-4 w-4" />
-                </a>
                 <a href="https://instagram.com/crecotx" target="_blank" rel="noopener noreferrer" aria-label="Instagram"
                   className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:border-gold hover:text-gold md:h-10 md:w-10">
                   <Instagram className="h-4 w-4" />
                 </a>
-                {/* No LinkedIn company link: linkedin.com/company/crecotx is a 404 and no
-                    real CRECO company page has been confirmed. Add it back once one exists. */}
+                {/* No LinkedIn or Facebook links: linkedin.com/company/crecotx is a 404 and
+                    facebook.com/crecotx shows "content isn't available". No real CRECO page
+                    has been confirmed for either. Add them back once real URLs exist. */}
               </div>
 
               {/* Newsletter signup — extra top margin so the social icons +

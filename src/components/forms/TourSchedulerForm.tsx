@@ -180,10 +180,9 @@ export function TourSchedulerForm({ listingSlug, listingTitle, listingAddress, b
           />
         </label>
         <label className="block">
-          <span className="block text-caption uppercase tracking-widest text-foreground-muted mb-1">Phone *</span>
+          <span className="block text-caption uppercase tracking-widest text-foreground-muted mb-1">Phone (optional)</span>
           <input
             type="tel"
-            required
             value={phone}
             onChange={e => setPhone(e.target.value)}
             className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-body-sm text-primary focus:outline-none focus:border-gold-dark"

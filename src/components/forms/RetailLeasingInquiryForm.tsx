@@ -107,8 +107,8 @@ export function RetailLeasingInquiryForm() {
     e.preventDefault();
     setError(null);
 
-    if (!category) { setError('Pick a concept category.'); return; }
-    if (!concept.trim()) { setError("Tell us the concept name."); return; }
+    // Name + email are the only requirements. Concept category/name and every
+    // other question are optional taps, never a gate in front of the submit.
     if (!name.trim() || !email.trim()) { setError('Name and email are required.'); return; }
 
     setSubmitting(true);
@@ -121,10 +121,10 @@ export function RetailLeasingInquiryForm() {
       // Pack structured pre-qualification into the message body so the
       // broker sees the Hot/Warm/Aspirational signal at a glance.
       const message = [
-        `8923 Dietz Elkhorn — ${categoryLabel} inquiry`,
+        `8923 Dietz Elkhorn — ${categoryLabel || 'general'} inquiry`,
         '',
-        `Category: ${categoryLabel}`,
-        `Concept: ${concept}`,
+        `Category: ${categoryLabel || '—'}`,
+        `Concept: ${concept || '—'}`,
         `SF needed: ${sfNeeded || '—'}`,
         `Timeline: ${timeline || '—'}`,
         `Existing locations: ${existingLocations || '—'}`,
@@ -145,8 +145,8 @@ export function RetailLeasingInquiryForm() {
           phone,
           company,
           message,
-          property_interest: `8923 Dietz Elkhorn — ${categoryLabel}`,
-          source: `8923-dietz-elkhorn-${category}`,
+          property_interest: categoryLabel ? `8923 Dietz Elkhorn — ${categoryLabel}` : '8923 Dietz Elkhorn',
+          source: `8923-dietz-elkhorn-${category || 'general'}`,
           recaptchaToken,
           website: honeypot,
           form_rendered_at: formRenderedAt,
@@ -159,7 +159,7 @@ export function RetailLeasingInquiryForm() {
       }
       setSubmitted(true);
       trackEvent('retail_leasing_inquiry_submitted', {
-        category,
+        category: category || 'unspecified',
         attribution_source: attribution.utm_source ?? 'direct',
       });
     } catch (err) {
@@ -188,7 +188,7 @@ export function RetailLeasingInquiryForm() {
       {/* Category selector — drives the recommendation downstream */}
       <div>
         <label className="block text-body-sm font-semibold text-primary mb-3">
-          What kind of business are you opening?
+          What kind of business are you opening? <span className="text-foreground-muted font-normal">(optional)</span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {CATEGORIES.map(opt => {
@@ -237,14 +237,13 @@ export function RetailLeasingInquiryForm() {
       {/* Concept name */}
       <div>
         <label htmlFor="retail-1" className="block text-body-sm font-semibold text-primary mb-2">
-          Concept name <span className="text-foreground-muted font-normal">(or your working name)</span>
+          Concept name <span className="text-foreground-muted font-normal">(or your working name — optional)</span>
         </label>
         <input id="retail-1"
           type="text"
           value={concept}
           onChange={e => setConcept(e.target.value)}
           placeholder='e.g. "Daughters Coffee" or "Pilates by Sarah"'
-          required
           maxLength={120}
           className={inputCls}
         />
