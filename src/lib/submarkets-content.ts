@@ -1226,6 +1226,167 @@ export const SUBMARKETS: SubmarketEntry[] = [
       propertyLinks: STANDARD_PROPERTY_LINKS,
     },
   },
+  {
+    slug: 'boerne',
+    parentMetro: 'hill-country',
+    shortLabel: 'Boerne',
+    tagline: 'Kendall County seat — IH-10 growth, historic Main Street, Hill Country demand',
+    metaTitle: 'Boerne Commercial Real Estate | Retail, Office & Land in Kendall County | CRECO',
+    metaDescription:
+      'Boerne commercial real estate — retail, medical and professional office, and land along IH-10 and Highway 46 in Kendall County. Local tenant and owner representation from CRECO.',
+    keywords: [
+      'boerne commercial real estate',
+      'boerne retail space for lease',
+      'boerne office space',
+      'kendall county commercial property',
+      'boerne commercial land for sale',
+      'boerne medical office',
+      'ih-10 boerne commercial',
+      'boerne texas commercial broker',
+    ],
+    config: {
+      city: 'Boerne',
+      cityShort: 'Boerne',
+      heroEyebrow: 'Texas Hill Country · Kendall County',
+      heroTitle: 'Boerne commercial real estate — the Hill Country\'s fastest-growing commercial town.',
+      heroSubhead:
+        'Retail, medical and professional office, and commercial land in Boerne and greater Kendall County. Rooftops keep arriving along IH-10 and Highway 46 while quality commercial space stays scarce. CRECO leases and sells commercial property in Kendall County and represents tenants and owners across the corridor.',
+      marketStats: [
+        { label: 'County growth', value: 'Top tier', context: 'Kendall County is consistently among the fastest-growing in the U.S.' },
+        { label: 'Retail supply', value: 'Tight', context: 'few quality centers; little new inline space' },
+        { label: 'Household income', value: 'High', context: 'strong Hill Country demographics' },
+        { label: 'Primary corridors', value: 'IH-10 & Hwy 46', context: 'plus historic Main Street' },
+      ],
+      marketIntro: [
+        'Boerne is the Kendall County seat and the anchor of the Hill Country\'s northwest-of-San-Antonio growth path. Strong household incomes and steady residential growth along IH-10 and Highway 46 keep demand for neighborhood retail, restaurants, medical office, and services ahead of what the town has built. The result is a market where well-located space leases and tenants have few good options.',
+        'Retail splits into two stories: the historic Main Street district, which runs on visitors, specialty tenants and small-footprint space, and the highway corridors, where grocery-anchored and neighborhood centers capture the new rooftops. Medical and professional office is a steady need as the population ages in and new residents bring demand for clinics, dental, and services close to home.',
+        'Land is the third story. Highway-frontage tracts along IH-10 and Highway 46 are the raw material for the next wave of retail, medical and mixed-use. Entitlement, access and utilities decide value, and local knowledge matters. Treat the figures here as directional and ask us for current availability and comps.',
+      ],
+      servicesIntro: [
+        'CRECO works the Boerne market as a local broker: tenant rep for retail, medical and office users who want a Kendall County location, and listing and leasing for owners who want a broker who knows the buyers and tenants here.',
+        'For land owners and developers we handle disposition and advisory on highway-frontage tracts, and we can bring tenant demand to a project before it breaks ground. Because we own and manage commercial property in the area ourselves, our advice reflects what it costs and takes to lease and operate it.',
+      ],
+      submarkets: [
+        { name: 'IH-10 corridor', characterization: 'Highway retail + services', description: 'Visibility and access for grocery, QSR, fitness and service tenants as rooftops expand.' },
+        { name: 'Highway 46', characterization: 'Growth corridor', description: 'Neighborhood retail and medical office following residential expansion toward Fair Oaks Ranch and the Comfort side.' },
+        { name: 'Main Street / Downtown', characterization: 'Specialty + hospitality', description: 'Small-footprint specialty retail, restaurants and professional offices in the historic core.' },
+        { name: 'Herff Road / Scenic Loop area', characterization: 'Land + emerging', description: 'Edge-of-town tracts where residential growth is pulling commercial demand.' },
+      ],
+      whyBullets: STANDARD_WHY_BULLETS,
+      relatedInsights: [
+        { slug: 'texas-retail-leasing-fundamentals-2026', category: 'Owner Strategy', title: 'Texas Retail Leasing Fundamentals 2026' },
+        { slug: 'texas-commercial-real-estate-outlook-2026', category: 'Market Outlook', title: 'Texas Commercial Real Estate Outlook 2026' },
+        { slug: 'texas-tenant-lease-negotiation-playbook', category: 'Tenant Strategy', title: 'The Texas Tenant Lease Negotiation Playbook' },
+      ],
+      propertyLinks: STANDARD_PROPERTY_LINKS,
+    },
+  },
+  {
+    slug: 'fair-oaks-ranch',
+    parentMetro: 'hill-country',
+    shortLabel: 'Fair Oaks Ranch',
+    tagline: 'Boerne-adjacent, high-income — neighborhood retail and services for a closed-in trade area',
+    metaTitle: 'Fair Oaks Ranch Commercial Real Estate | Retail & Office Space | CRECO',
+    metaDescription:
+      'Fair Oaks Ranch commercial real estate — neighborhood retail, office and services space along Fair Oaks Parkway and Highway 46, in one of the Hill Country\'s highest-income trade areas.',
+    keywords: [
+      'fair oaks ranch commercial real estate',
+      'fair oaks ranch retail space',
+      'fair oaks ranch office space for lease',
+      'fair oaks parkway commercial',
+      '8000 fair oaks parkway',
+      'fair oaks ranch tx commercial broker',
+    ],
+    config: {
+      city: 'Fair Oaks Ranch',
+      cityShort: 'Fair Oaks Ranch',
+      heroEyebrow: 'Texas Hill Country · Kendall / Bexar / Comal',
+      heroTitle: 'Fair Oaks Ranch commercial real estate — neighborhood retail for a high-income Hill Country trade area.',
+      heroSubhead:
+        'Neighborhood retail, office and services space in and around Fair Oaks Ranch. A small, affluent residential community with very little commercial space means tenants who want to serve it have few places to go. CRECO leases and manages commercial property here.',
+      marketStats: [
+        { label: 'Trade area', value: 'High income', context: 'affluent residential, little competing retail' },
+        { label: 'Supply', value: 'Very limited', context: 'few commercial buildings in the city' },
+        { label: 'Primary corridor', value: 'Fair Oaks Pkwy', context: 'plus Highway 46 to Boerne' },
+        { label: 'Typical tenants', value: 'Services + health', context: 'salon, dental, fitness, food' },
+      ],
+      marketIntro: [
+        'Fair Oaks Ranch is a residential community with strong incomes and almost no commercial inventory. Residents drive to Boerne or Stone Oak for most shopping and services, so a well-located shop, office, or clinic here has a built-in customer base that is close and underserved.',
+        'The practical result is a market with few listings, small spaces, and tenants who value convenience: health and wellness, personal services, professional offices, and neighborhood food and beverage. Space that comes available tends to lease to local operators. We rarely see big-box or national-credit demand; this is a small-bay, local-operator market.',
+        'Ask us for current availability. The market is small enough that the right space often is not publicly listed.',
+      ],
+      servicesIntro: [
+        'CRECO leases and manages 8000 Fair Oaks Parkway, so we speak from direct experience about what tenants here need and what they pay. We handle tenant rep for operators looking for a Fair Oaks Ranch address and leasing for owners of small commercial properties.',
+        'For owners, we price space against both Boerne and Stone Oak alternatives so you are not leaving rent on the table or sitting vacant.',
+      ],
+      submarkets: [
+        { name: 'Fair Oaks Parkway', characterization: 'Neighborhood services', description: 'The core local commercial frontage: professional offices, wellness and service tenants.' },
+        { name: 'Highway 46 corridor', characterization: 'Connector retail', description: 'Frontage toward Boerne with better traffic counts and visibility.' },
+        { name: 'Boerne adjacency', characterization: 'Spillover demand', description: 'Tenants who want proximity to Boerne\'s customer base at a smaller footprint.' },
+      ],
+      whyBullets: STANDARD_WHY_BULLETS,
+      relatedInsights: [
+        { slug: 'texas-retail-leasing-fundamentals-2026', category: 'Owner Strategy', title: 'Texas Retail Leasing Fundamentals 2026' },
+        { slug: 'texas-commercial-real-estate-outlook-2026', category: 'Market Outlook', title: 'Texas Commercial Real Estate Outlook 2026' },
+        { slug: 'texas-tenant-lease-negotiation-playbook', category: 'Tenant Strategy', title: 'The Texas Tenant Lease Negotiation Playbook' },
+      ],
+      propertyLinks: STANDARD_PROPERTY_LINKS,
+    },
+  },
+  {
+    slug: 'kerrville',
+    parentMetro: 'hill-country',
+    shortLabel: 'Kerrville',
+    tagline: 'Kerr County seat — regional hub for retail, healthcare and services west of Boerne',
+    metaTitle: 'Kerrville Commercial Real Estate | Retail, Medical & Office | CRECO',
+    metaDescription:
+      'Kerrville commercial real estate — retail, medical and professional office, and investment property in Kerr County, the regional hub of the western Hill Country.',
+    keywords: [
+      'kerrville commercial real estate',
+      'kerrville retail space for lease',
+      'kerrville office space',
+      'kerr county commercial property',
+      'kerrville medical office',
+      'kerrville commercial land',
+      'kerrville tx commercial broker',
+    ],
+    config: {
+      city: 'Kerrville',
+      cityShort: 'Kerrville',
+      heroEyebrow: 'Texas Hill Country · Kerr County',
+      heroTitle: 'Kerrville commercial real estate — the western Hill Country\'s regional retail and healthcare hub.',
+      heroSubhead:
+        'Retail, medical and professional office, and investment property in Kerrville and Kerr County. Kerrville serves a wide rural trade area for shopping, healthcare and services. CRECO represents tenants and owners in the western Hill Country.',
+      marketStats: [
+        { label: 'Role', value: 'Regional hub', context: 'retail and healthcare for a wide rural trade area' },
+        { label: 'Primary corridors', value: 'IH-10 & Hwy 16', context: 'plus Sidney Baker Street' },
+        { label: 'Demand drivers', value: 'Healthcare + retirees', context: 'steady, non-cyclical users' },
+        { label: 'Market type', value: 'Value-oriented', context: 'lower basis than San Antonio and Boerne' },
+      ],
+      marketIntro: [
+        'Kerrville is the Kerr County seat and the commercial center for a large part of the western Hill Country. Residents of surrounding small towns come here for groceries, medical care and services, which gives the retail and healthcare sectors a bigger trade area than the city\'s population suggests.',
+        'Healthcare and an older, retiree-heavy population are steady demand drivers, so medical office and service retail tend to hold up in softer cycles. The market is value-oriented: lower land and building costs than San Antonio or Boerne, and lower rents to match, which makes it attractive for owner-users and long-hold investors.',
+        'This is a small market, so figures here are directional only. Reach out for current availability, comps and owner-user opportunities.',
+      ],
+      servicesIntro: [
+        'CRECO represents tenants and owners in Kerrville and the western Hill Country: retail and medical users looking for a regional location, and owners who want to lease or sell with a broker who knows the San Antonio and Hill Country buyer pool.',
+        'For investors in San Antonio and the Hill Country, we can bring Kerrville opportunities into a broader search, including single-tenant NNN and owner-user properties.',
+      ],
+      submarkets: [
+        { name: 'Sidney Baker Street / Hwy 16', characterization: 'Main retail spine', description: 'Primary retail and services corridor with the strongest traffic and tenant mix.' },
+        { name: 'IH-10 frontage', characterization: 'Highway + lodging', description: 'Visibility for hospitality, QSR, and larger-format users.' },
+        { name: 'Medical district', characterization: 'Healthcare office', description: 'Clinics and medical office clustered around the main hospital campus.' },
+        { name: 'Downtown Kerrville', characterization: 'Specialty + professional', description: 'Historic core with small retail, restaurants and professional offices.' },
+      ],
+      whyBullets: STANDARD_WHY_BULLETS,
+      relatedInsights: [
+        { slug: 'texas-retail-leasing-fundamentals-2026', category: 'Owner Strategy', title: 'Texas Retail Leasing Fundamentals 2026' },
+        { slug: 'texas-commercial-real-estate-outlook-2026', category: 'Market Outlook', title: 'Texas Commercial Real Estate Outlook 2026' },
+        { slug: 'texas-tenant-lease-negotiation-playbook', category: 'Tenant Strategy', title: 'The Texas Tenant Lease Negotiation Playbook' },
+      ],
+      propertyLinks: STANDARD_PROPERTY_LINKS,
+    },
+  },
 ];
 
 /**
