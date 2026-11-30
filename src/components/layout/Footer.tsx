@@ -27,6 +27,7 @@ const footerLinks = {
   services: [
     { href: '/services/tenant-representation', label: 'Tenant Representation' },
     { href: '/landlord-representation', label: 'Landlord & Owner Representation' },
+    { href: '/owner-services', label: 'Owner Services' },
     { href: '/seller-investor-representation', label: 'Sellers & Investors' },
     { href: '/services/leasing-sales', label: 'Leasing & Sales' },
     { href: '/services/investment-advisory', label: 'Investment Advisory' },

@@ -12,8 +12,8 @@ import { PhoneCallText } from '@/components/marketing/PhoneCallText';
 
 const navLinks = [
   { href: '/listings', label: 'Properties' },
+  // One door for services: /owner-services is linked from the /services page (and the footer), not a second menu item.
   { href: '/services', label: 'Services' },
-  { href: '/owner-services', label: 'Owner Services' },
   { href: '/property-valuation', label: 'Valuation' },
   { href: '/insights', label: 'Insights' },
   { href: '/about', label: 'About' },
@@ -75,6 +75,9 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
     document.documentElement.toggleAttribute('data-nav-hidden', navHidden);
     return () => document.documentElement.removeAttribute('data-nav-hidden');
   }, [navHidden]);
+
+  // Owner Services sits under Services, so that item stays highlighted there.
+  const isCurrent = (href: string) => pathname === href || (href === '/services' && pathname === '/owner-services');
 
   const isTransparent = variant === 'transparent' && !isScrolled;
   const textShadowStyle = isTransparent ? { textShadow: '0 2px 4px rgba(0,0,0,0.5)' } : {};
@@ -150,12 +153,12 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
                       isTransparent
                         ? 'text-white hover:text-gold-light'
                         : 'text-primary hover:text-gold',
-                      pathname === link.href && 'text-gold'
+                      isCurrent(link.href) && 'text-gold'
                     )}
                     style={textShadowStyle}
                   >
                     {link.label}
-                    {pathname === link.href && (
+                    {isCurrent(link.href) && (
                       <span className="absolute -bottom-1 left-0 h-0.5 w-full bg-gold" />
                     )}
                   </Link>
@@ -248,7 +251,7 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
                   className={cn(
                     'border-b border-border py-4 text-heading font-medium text-primary transition-colors',
                     'hover:text-gold',
-                    pathname === link.href && 'text-gold'
+                    isCurrent(link.href) && 'text-gold'
                   )}
                 >
                   {link.label}

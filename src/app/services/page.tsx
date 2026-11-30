@@ -554,6 +554,7 @@ export default function ServicesPage() {
                 <Link href="/services/tenant-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Tenants <ArrowRight className="h-4 w-4" /></Link>
                 <Link href="/landlord-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Landlords &amp; owners <ArrowRight className="h-4 w-4" /></Link>
                 <Link href="/seller-investor-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Sellers &amp; investors <ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/owner-services" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Multi-property owners <ArrowRight className="h-4 w-4" /></Link>
               </div>
             </div>
           </Container>
