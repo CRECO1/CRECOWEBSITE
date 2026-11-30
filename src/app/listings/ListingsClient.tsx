@@ -554,10 +554,12 @@ export function ListingsClient({ initialListings, children }: { initialListings:
                 <p className="mb-6 text-body-sm text-foreground-muted">
                   Showing {cards.length} {cards.length === 1 ? 'property' : 'properties'}
                 </p>
-                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3">
                   {cards.map(({ listing, alsoSale }, i) => (
                     <Fragment key={listing.id}>
-                    <Link {...listingLinkProps(listing)} className="card-luxury group block"
+                    {/* Phones get a compact row (photo left, facts right) so several properties fit per screen;
+                        from sm up it is the stacked photo card. Phone-only rules are the max-sm: classes. */}
+                    <Link {...listingLinkProps(listing)} className="card-luxury group block max-sm:flex"
                       onClick={() => trackSelectItem({
                         id: listing.id,
                         name: listing.title,
@@ -565,52 +567,53 @@ export function ListingsClient({ initialListings, children }: { initialListings:
                         list_name: hasFilters ? 'Filtered Listings' : 'All Listings',
                         index: i,
                       })}>
-                      <div className="image-luxury aspect-property bg-background-warm relative">
+                      <div className="image-luxury aspect-property bg-background-warm relative max-sm:aspect-auto max-sm:min-h-36 max-sm:w-32 max-sm:shrink-0">
                         {listing.images && (listing.images as string[])[0] ? (
-                          <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                          <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 639px) 128px, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                         ) : (
                           <div className="flex h-full items-center justify-center text-foreground-subtle">
                             <Building2 className="h-10 w-10" />
                           </div>
                         )}
-                        <div className="absolute top-4 left-4 flex flex-col gap-2">
-                          <span className="rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary uppercase">
+                        <div className="absolute top-4 left-4 flex flex-col gap-2 max-sm:left-1.5 max-sm:top-1.5 max-sm:items-start max-sm:gap-1">
+                          <span className="rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary uppercase max-sm:rounded-md max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem] max-sm:leading-tight">
                             {alsoSale ? 'For Lease or Sale' : transactionLabel(listing.transaction_type)}
                           </span>
-                          <span className="rounded-full bg-white/95 px-3 py-1 text-caption font-semibold text-primary">
+                          <span className="rounded-full bg-white/95 px-3 py-1 text-caption font-semibold text-primary max-sm:hidden">
                             {propertyTypeLabel(listing.property_type)}
                           </span>
                           {isNew(listing) && (
-                            <span className="self-start rounded-full bg-primary px-3 py-1 text-caption font-semibold text-white">New</span>
+                            <span className="self-start rounded-full bg-primary px-3 py-1 text-caption font-semibold text-white max-sm:rounded-md max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem] max-sm:leading-tight">New</span>
                           )}
                         </div>
                         {!listing.landing_url && (
-                          <div className="absolute top-4 right-4">
+                          <div className="absolute top-4 right-4 max-sm:bottom-1.5 max-sm:right-1.5 max-sm:top-auto">
                             <CompareToggle listingId={listing.id} variant="icon" />
                           </div>
                         )}
                       </div>
-                      <div className="p-6">
-                        <p className="mb-1 text-caption text-foreground-muted">
+                      <div className="p-6 max-sm:min-w-0 max-sm:flex-1 max-sm:p-3">
+                        <p className="mb-1 text-caption text-foreground-muted max-sm:mb-0.5 max-sm:line-clamp-2 max-sm:leading-snug">
                           <MapPin className="mr-1 inline h-3 w-3" />
-                          {listing.city}, TX{listing.submarket ? ` · ${listing.submarket}` : ''}
+                          <span className="sm:hidden">{propertyTypeLabel(listing.property_type)} · </span>
+                          {listing.city}<span className="max-sm:hidden">, TX</span>{listing.submarket && <span className={listing.submarket === listing.city ? 'max-sm:hidden' : undefined}> · {listing.submarket}</span>}
                         </p>
                         {/* h2, not h3: these cards are the first content under the page h1, so an h3 here skipped a level. Size comes from the Tailwind class, not the tag, so this renders identically. */}
-                        <h2 className="mb-2 font-heading text-heading-sm font-semibold text-primary group-hover:text-gold transition-colors line-clamp-1">
+                        <h2 className="mb-2 font-heading text-heading-sm font-semibold text-primary group-hover:text-gold transition-colors line-clamp-1 max-sm:mb-1 max-sm:line-clamp-2 max-sm:text-base max-sm:leading-snug">
                           {listing.title}
                         </h2>
-                        <p className="mb-4 text-body-sm text-foreground-muted line-clamp-2">{listing.headline ?? ''}</p>
-                        <div className="mb-4 price-tag text-2xl">
+                        <p className="mb-4 text-body-sm text-foreground-muted line-clamp-2 max-sm:hidden">{listing.headline ?? ''}</p>
+                        <div className="mb-4 price-tag text-2xl max-sm:mb-1 max-sm:text-lg">
                           {priceLine(listing, alsoSale)}
                         </div>
-                        <div className="flex min-h-[2.75rem] items-center gap-4 text-caption text-foreground-muted border-t border-border pt-4">
+                        <div className="flex min-h-[2.75rem] items-center gap-4 text-caption text-foreground-muted border-t border-border pt-4 max-sm:min-h-0 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:border-0 max-sm:pt-0">
                           {listing.sqft ? (
                             <span className="flex items-center gap-1.5"><Layers className="h-4 w-4" />{formatSqft(listing.sqft)}</span>
                           ) : null}
                           {listing.lot_size ? (
                             <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4" />{formatAcres(listing.lot_size)}</span>
                           ) : null}
-                          {listing.zoning && <span>Zoning {listing.zoning}</span>}
+                          {listing.zoning && <span className="max-sm:hidden">Zoning {listing.zoning}</span>}
                           {listing.clear_height && <span>{listing.clear_height}&apos; clear</span>}
                         </div>
                       </div>
