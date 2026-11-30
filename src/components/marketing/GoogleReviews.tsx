@@ -39,7 +39,7 @@ function Stars({ rating, className = 'h-4 w-4' }: { rating: number; className?: 
 
 function Attribution({ review }: { review: Review }) {
   return (
-    <div className="mt-6 flex items-center justify-between gap-4 border-t border-border pt-5">
+    <div className="mt-6 flex items-center justify-between gap-4 border-t border-border pt-5 max-sm:mt-3 max-sm:pt-3">
       <div>
         <p className="font-semibold text-primary">{review.name}</p>
         <p className="text-caption text-foreground-muted">
@@ -73,10 +73,10 @@ export function GoogleReviews({
   const brief = REVIEWS.filter(r => r.quote.length <= 60);
 
   return (
-    <section className={className} aria-labelledby="google-reviews-heading">
+    <section className={`${className} max-sm:py-10`} aria-labelledby="google-reviews-heading">
       <Container>
         <RevealOnScroll>
-          <div className="mb-12 text-center">
+          <div className="mb-12 text-center max-sm:mb-6">
             <p className="overline mb-3">What Clients Say</p>
             <h2
               id="google-reviews-heading"
@@ -112,11 +112,11 @@ export function GoogleReviews({
           </div>
         </RevealOnScroll>
 
-        <div className={`grid grid-cols-1 gap-6 ${featured.length >= 2 ? 'md:grid-cols-2' : 'max-w-2xl mx-auto'}`}>
+        <div className={`grid grid-cols-1 gap-6 max-sm:gap-3 ${featured.length >= 2 ? 'md:grid-cols-2' : 'max-w-2xl mx-auto'}`}>
           {featured.map((review, i) => (
             <RevealOnScroll key={review.name} delay={i * 100}>
-              <figure className="flex h-full flex-col rounded-xl bg-white p-7 shadow-card sm:p-8">
-                <blockquote className="quote-luxury flex-1 text-foreground-muted">
+              <figure className="flex h-full flex-col rounded-xl bg-white p-7 shadow-card sm:p-8 max-sm:p-4">
+                <blockquote className="quote-luxury flex-1 text-foreground-muted max-sm:!text-base max-sm:!leading-relaxed">
                   {review.quote}
                 </blockquote>
                 <figcaption>
@@ -129,11 +129,11 @@ export function GoogleReviews({
 
         {brief.length > 0 && (
           <RevealOnScroll delay={featured.length * 100}>
-            <div className="mt-6 grid grid-cols-1 gap-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 max-sm:mt-3 max-sm:gap-3">
               {brief.map(review => (
                 <figure
                   key={review.name}
-                  className="flex flex-col items-start gap-4 rounded-xl bg-white px-7 py-5 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-8"
+                  className="flex flex-col items-start gap-4 rounded-xl bg-white px-7 py-5 shadow-card max-sm:gap-2 max-sm:px-4 max-sm:py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8"
                 >
                   <blockquote className="font-heading text-heading-sm font-semibold italic text-primary">
                     &ldquo;{review.quote}&rdquo;

@@ -323,10 +323,10 @@ export default async function HomePage() {
       </section>
 
       {/* ── Featured Listings ─────────────────────────────────────────── */}
-      <section data-track-section="listings" className="section-luxury bg-background-cream">
+      <section data-track-section="listings" className="section-luxury bg-background-cream max-sm:py-10">
         <Container>
           <RevealOnScroll>
-            <div className="mb-14 text-center">
+            <div className="mb-14 text-center max-sm:mb-6">
               <p className="overline mb-3">Hand-Picked Texas Properties</p>
               <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">Featured Properties</h2>
               <p className="mx-auto mt-6 max-w-xl text-body text-foreground-muted">
@@ -334,7 +334,7 @@ export default async function HomePage() {
               </p>
             </div>
           </RevealOnScroll>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 max-sm:gap-3">
             {featuredListings.map((listing: any, i: number) => (
               <RevealOnScroll key={listing.id} delay={i * 100}>
                 {/* listingLinkProps handles both internal landing pages
@@ -355,27 +355,27 @@ export default async function HomePage() {
                     line count. Title clamps to 2 lines, description to
                     1 — produces visually uniform cards even when the
                     underlying data has variable copy length. */}
-                <Link {...listingLinkProps(listing)} className="card-luxury group block h-full flex flex-col">
-                  <div className="image-luxury aspect-property bg-background-warm relative shrink-0">
+                <Link {...listingLinkProps(listing)} className="card-luxury group block h-full flex flex-col max-sm:flex-row">
+                  <div className="image-luxury aspect-property bg-background-warm relative shrink-0 max-sm:aspect-auto max-sm:min-h-32 max-sm:w-32">
                     {listing.images && (listing.images as string[])[0] ? (
-                      <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                      <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 639px) 128px, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-foreground-subtle"><Building2 className="h-12 w-12" /></div>
                     )}
                     {listing.transaction_type && (
-                      <span className="absolute top-3 left-3 rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary">
+                      <span className="absolute top-3 left-3 rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary max-sm:left-1.5 max-sm:top-1.5 max-sm:rounded-md max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem] max-sm:leading-tight">
                         {listing.transaction_type === 'lease' ? 'For Lease' : listing.transaction_type === 'sale' ? 'For Sale' : 'Lease or Sale'}
                       </span>
                     )}
                   </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <p className="mb-1 text-caption uppercase tracking-wider text-foreground-muted">
+                  <div className="p-6 flex-1 flex flex-col max-sm:min-w-0 max-sm:justify-center max-sm:p-3">
+                    <p className="mb-1 text-caption uppercase tracking-wider text-foreground-muted max-sm:truncate">
                       <MapPin className="mr-1 inline h-3 w-3" />{listing.city ?? 'San Antonio'}, TX
                     </p>
                     {/* min-h reserves space for a 2-line title so 1-line
                         and 2-line titles produce identical card heights.
                         line-clamp-2 caps overflow on extra-long ones. */}
-                    <h3 className="mb-2 font-heading text-heading font-semibold text-primary group-hover:text-gold transition-colors line-clamp-2 min-h-[3.5rem]">
+                    <h3 className="mb-2 font-heading text-heading font-semibold text-primary group-hover:text-gold transition-colors line-clamp-2 min-h-[3.5rem] max-sm:mb-1 max-sm:min-h-0 max-sm:text-base max-sm:leading-snug">
                       {listing.title}
                     </h3>
                     {/* Description always renders with a 1-line clamp
@@ -383,23 +383,23 @@ export default async function HomePage() {
                         property-type sentence when no headline is set
                         (e.g. DB listings that haven't been written up
                         yet), so the layout never collapses that row. */}
-                    <p className="mb-4 text-body-sm text-foreground-muted line-clamp-1">
+                    <p className="mb-4 text-body-sm text-foreground-muted line-clamp-1 max-sm:hidden">
                       {listing.headline
                         || `${(listing.property_type ?? 'Commercial').toString().replace(/^./, (c: string) => c.toUpperCase())} property in ${listing.city ?? 'Texas'}`}
                     </p>
-                    <div className="mt-auto flex flex-wrap items-center gap-3 text-caption text-foreground-muted border-t border-border pt-4">
+                    <div className="mt-auto flex flex-wrap items-center gap-3 text-caption text-foreground-muted border-t border-border pt-4 max-sm:mt-0 max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:border-0 max-sm:pt-0">
                       <span className="flex items-center gap-1.5"><Building2 className="h-4 w-4" />{(listing.property_type ?? '').toString().replace(/^./, (c: string) => c.toUpperCase())}</span>
                       {listing.sqft ? (
                         <span className="flex items-center gap-1.5"><Layers className="h-4 w-4" />{listing.sqft.toLocaleString()} SF</span>
                       ) : null}
-                      {listing.zoning && <span className="flex items-center gap-1.5">Zoning {listing.zoning}</span>}
+                      {listing.zoning && <span className="flex items-center gap-1.5 max-sm:hidden">Zoning {listing.zoning}</span>}
                     </div>
                   </div>
                 </Link>
               </RevealOnScroll>
             ))}
           </div>
-          <div className="mt-12 text-center">
+          <div className="mt-12 text-center max-sm:mt-6">
             <Button variant="outline" size="lg" asChild>
               <Link href="/listings">View All Texas Properties <ArrowRight className="ml-2 h-5 w-5" /></Link>
             </Button>
@@ -414,7 +414,7 @@ export default async function HomePage() {
       </div>
 
       {/* ── Why Us ───────────────────────────────────────────────────── */}
-      <section data-track-section="why_us" className="section-luxury bg-white">
+      <section data-track-section="why_us" className="section-luxury bg-white max-sm:py-10">
         <Container>
           <div className="mx-auto max-w-3xl">
             <RevealOnScroll>
@@ -422,27 +422,27 @@ export default async function HomePage() {
               <h2 className="mb-6 font-heading text-display-sm font-bold text-primary">
                 {s.about_headline}
               </h2>
-              <p className="mb-8 text-body-lg text-foreground-muted">{s.about_text}</p>
-              <ul className="space-y-4 mb-6">
+              <p className="mb-8 text-body-lg text-foreground-muted max-sm:mb-5 max-sm:text-body-sm">{s.about_text}</p>
+              <ul className="space-y-4 mb-6 max-sm:space-y-2">
                 {[
                   'Deep San Antonio and Hill Country market knowledge — we own and operate property here',
                   'Principal-level service on every engagement — never handed off',
                   'The same team on your file from first tour to closing — no handoff to a call center',
                   'Portfolio-level reporting and strategy for multi-property owners',
                 ].map(item => (
-                  <li key={item} className="flex items-start gap-3 text-body text-foreground-muted">
+                  <li key={item} className="flex items-start gap-3 text-body text-foreground-muted max-sm:gap-2 max-sm:text-body-sm">
                     <BadgeCheck className="mt-1 h-5 w-5 shrink-0 text-gold" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <p className="mb-10 border-l-2 border-gold pl-4 text-body-sm text-foreground-muted">
+              <p className="mb-10 max-sm:mb-6 border-l-2 border-gold pl-4 text-body-sm text-foreground-muted">
                 <span className="font-semibold text-primary">In the news:</span> {HEADWALL_TOBIN_HILL.summary}{' '}
                 <a href={HEADWALL_TOBIN_HILL.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold-dark hover:underline">
                   — {HEADWALL_TOBIN_HILL.outlet}
                 </a>
               </p>
-              <div className="flex gap-4">
+              <div className="flex gap-4 max-sm:flex-col max-sm:gap-3">
                 <Button size="lg" asChild><Link href="/about#team">Meet the Team</Link></Button>
                 <Button size="lg" variant="outline" asChild>
                   <Link href="/sell">List My Property</Link>
@@ -460,25 +460,25 @@ export default async function HomePage() {
       </div>
 
       {/* ── Market snapshot ──────────────────────────────────────────── */}
-      <section data-track-section="market_snapshot" className="section-luxury bg-background-cream">
+      <section data-track-section="market_snapshot" className="section-luxury bg-background-cream max-sm:py-10">
         <Container>
           <RevealOnScroll>
             <div className="mx-auto max-w-3xl text-center">
               <p className="overline mb-3">Market Intelligence</p>
               <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">San Antonio &amp; Hill Country, Q3 2026</h2>
-              <p className="mt-6 text-body-lg text-foreground-muted leading-relaxed">
+              <p className="mt-6 text-body-lg text-foreground-muted leading-relaxed max-sm:mt-3 max-sm:text-body-sm">
                 Vacancy by property type across CBRE, Cushman &amp; Wakefield, Partners and Matthews. Every figure is sourced, and where the firms disagree we show the range.
               </p>
             </div>
           </RevealOnScroll>
-          <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-4 lg:grid-cols-4 max-sm:mt-5 max-sm:gap-3">
             {MARKET_SNAPSHOT.map((m, i) => (
               <RevealOnScroll key={m.label} delay={i * 60}>
-                <div className="h-full rounded-xl border border-border bg-white p-5 text-center shadow-card">
+                <div className="h-full rounded-xl border border-border bg-white p-5 text-center shadow-card max-sm:p-3">
                   <p className="overline mb-2 text-gold">{m.label}</p>
                   <p className="font-heading text-display-sm font-bold text-primary">{m.range}</p>
                   <p className="mt-1 text-caption uppercase tracking-wide text-foreground-muted">Vacancy</p>
-                  <p className="mt-3 text-body-sm text-foreground-muted leading-relaxed">{m.note}</p>
+                  <p className="mt-3 text-body-sm text-foreground-muted leading-relaxed max-sm:mt-1 max-sm:text-caption max-sm:leading-snug">{m.note}</p>
                 </div>
               </RevealOnScroll>
             ))}
@@ -492,23 +492,23 @@ export default async function HomePage() {
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────────────────── */}
-      <section data-track-section="faq" className="section-luxury bg-white">
+      <section data-track-section="faq" className="section-luxury bg-white max-sm:py-10">
         <Container>
           <RevealOnScroll>
-            <div className="mb-12 text-center">
+            <div className="mb-12 text-center max-sm:mb-6">
               <p className="overline mb-3">People Also Ask</p>
               <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">Texas Commercial Real Estate FAQ</h2>
             </div>
           </RevealOnScroll>
-          <div className="mx-auto max-w-3xl space-y-3">
+          <div className="mx-auto max-w-3xl space-y-3 max-sm:space-y-2">
             {faqs.map((faq, i) => (
               <RevealOnScroll key={faq.q} delay={i * 50}>
                 <details className="group rounded-xl border border-border bg-white open:border-gold open:shadow-card-hover transition-all">
-                  <summary className="flex cursor-pointer items-start justify-between gap-4 p-6 text-left font-heading text-heading-sm font-semibold text-primary marker:hidden list-none">
+                  <summary className="flex cursor-pointer items-start justify-between gap-4 p-6 text-left font-heading text-heading-sm font-semibold text-primary marker:hidden list-none max-sm:gap-3 max-sm:p-3.5 max-sm:text-base max-sm:leading-snug">
                     <span>{faq.q}</span>
                     <span className="shrink-0 text-2xl text-gold transition-transform group-open:rotate-45">+</span>
                   </summary>
-                  <div className="px-6 pb-6 text-body text-foreground-muted leading-relaxed">{faq.a}</div>
+                  <div className="px-6 pb-6 text-body text-foreground-muted leading-relaxed max-sm:px-3.5 max-sm:pb-4 max-sm:text-body-sm">{faq.a}</div>
                 </details>
               </RevealOnScroll>
             ))}

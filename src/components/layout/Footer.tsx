@@ -58,11 +58,11 @@ export function Footer() {
 
   return (
     <footer data-track-section="footer" className="bg-primary text-white">
-      <div className="py-16 md:py-20">
+      <div className="py-10 md:py-20">
         <Container>
-          <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-12 lg:grid-cols-4">
             {/* Brand Column */}
-            <div className="lg:col-span-1">
+            <div className="col-span-2 md:col-span-1">
               <Link href="/" className="inline-block mb-6" aria-label="CRECO home">
                 <Image
                   src="/images/creco-logo.jpg"
@@ -138,7 +138,7 @@ export function Footer() {
             </div>
 
             {/* Contact Info */}
-            <div>
+            <div className="col-span-2 md:col-span-1">
               <h3 className="mb-5 text-body-sm font-semibold uppercase tracking-widest text-gold">Get in Touch</h3>
               <ul className="space-y-1 md:space-y-4">
                 <li>
