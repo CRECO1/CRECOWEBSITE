@@ -129,8 +129,6 @@ const DEFAULT_SETTINGS = {
   hero_image_url: '/images/sa-hero.jpg' as string | null,
   about_headline: 'A trailblazing approach to Texas commercial real estate.',
   about_text: 'CRECO is built on innovation, expertise, and a relentless commitment to client outcomes. We blend deep Texas market knowledge with the analytical rigor you would expect from a national firm — and we keep our roster small enough that every client works directly with a principal. From single-asset tenants to multi-property portfolio owners, we treat your assignment like our name is on the building.',
-  cta_headline: 'Need space — or have space to fill?',
-  cta_subheadline: 'Submit your tenant requirements or list your property in 2 minutes. Our team responds personally with vetted options or a no-obligation property opinion.',
   phone: '(210) 817-3443',
   email: 'info@crecotx.com',
   address: '8000 Fair Oaks Pkwy, Suite 100\nFair Oaks Ranch, TX 78015',
@@ -523,8 +521,9 @@ export default async function HomePage() {
         <Container>
           <div className="flex flex-col items-center gap-6 text-center">
             <div>
-              <h2 className="font-heading text-display-sm font-bold text-primary">{s.cta_headline}</h2>
-              <p className="mt-2 text-body text-primary/70">{s.cta_subheadline}</p>
+              {/* Code-controlled like the hero, so it stays in step with the three doors below; the CMS CTA fields are ignored. */}
+              <h2 className="font-heading text-display-sm font-bold text-primary">Lease, buy or sell. Start here.</h2>
+              <p className="mt-2 text-body text-primary/70">See what&apos;s available, or tell us about the property you own.</p>
             </div>
             <HomeDoors placement="closing" />
             <p className="text-body text-primary">
