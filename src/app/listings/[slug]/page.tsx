@@ -22,6 +22,7 @@ import Image from 'next/image';
 import { callForPriceText, formatPrice, formatSqft, formatAcres, formatLeaseRate, transactionLabel, propertyTypeLabel, googleMapsUrl } from '@/lib/utils';
 import { ListingInquiryTabs } from './ListingInquiryTabs';
 import { ListingViewTracker } from './ListingViewTracker';
+import { PhoneClamp } from '@/components/listings/PhoneClamp';
 import { MobileInquiryBar } from './MobileInquiryBar';
 import { BrokerCard } from '@/components/marketing/BrokerCard';
 import { getBrokerForListing, getLeadBackup } from '@/lib/broker';
@@ -305,8 +306,8 @@ export default async function ListingDetailPage({ params }: Props) {
         </div>
 
         {/* Detail Content */}
-        <Container className="py-10">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
+        <Container className="py-10 max-sm:py-6">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 max-sm:gap-6">
 
             {/* Main */}
             <div className="lg:col-span-2">
@@ -327,11 +328,11 @@ export default async function ListingDetailPage({ params }: Props) {
                 if (!tiles.length) return null;
                 const cols = tiles.length >= 4 ? 'sm:grid-cols-4' : tiles.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
                 return (
-                  <div className={`mb-8 grid grid-cols-2 gap-4 ${cols}`}>
+                  <div className={`mb-8 grid grid-cols-2 gap-4 max-sm:mb-5 max-sm:gap-2 ${cols}`}>
                     {tiles.map(({ icon: Icon, label, value }) => (
-                      <div key={label} className="rounded-xl border border-border p-4 text-center">
-                        <Icon className="mx-auto mb-2 h-5 w-5 text-gold" />
-                        <div className="font-heading text-heading font-bold text-primary">{value}</div>
+                      <div key={label} className="rounded-xl border border-border p-4 text-center max-sm:p-2.5">
+                        <Icon className="mx-auto mb-2 h-5 w-5 text-gold max-sm:hidden" />
+                        <div className="font-heading text-heading font-bold text-primary max-sm:text-lg">{value}</div>
                         <div className="text-caption text-foreground-muted">{label}</div>
                       </div>
                     ))}
@@ -374,9 +375,15 @@ export default async function ListingDetailPage({ params }: Props) {
 
               {/* Description */}
               {listing!.description && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">About This Property</h2>
-                  <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                  {(listing!.description as string).length > 450 ? (
+                    <PhoneClamp more="Read the full description">
+                      <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                    </PhoneClamp>
+                  ) : (
+                    <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                  )}
                 </div>
               )}
 
@@ -384,9 +391,11 @@ export default async function ListingDetailPage({ params }: Props) {
 
               {/* Features */}
               {Array.isArray(listing!.features) && (listing!.features as string[]).length > 0 && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">Highlights</h2>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(() => {
+                    const grid = (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-sm:gap-2">
                     {(listing!.features as string[]).map(f => (
                       <div key={f} className="flex items-center gap-2 text-body-sm text-foreground-muted">
                         <CheckCircle className="h-4 w-4 shrink-0 text-gold" />
@@ -394,12 +403,17 @@ export default async function ListingDetailPage({ params }: Props) {
                       </div>
                     ))}
                   </div>
+                    );
+                    return (listing!.features as string[]).length > 5
+                      ? <PhoneClamp more={`Show all ${(listing!.features as string[]).length} highlights`}>{grid}</PhoneClamp>
+                      : grid;
+                  })()}
                 </div>
               )}
 
               {/* Site / floor plans — full width and tappable to open at full size. */}
               {plansSeparate && planImages.length > 0 && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">
                     {planImages.every(u => /floor-?plan/i.test(u)) ? 'Floor Plan' : 'Site Plan'}
                   </h2>
@@ -422,7 +436,7 @@ export default async function ListingDetailPage({ params }: Props) {
                   geocoded (latitude+longitude present). Includes a "Get
                   directions" link as the conversion CTA next to the map. */}
               {listing!.latitude != null && listing!.longitude != null && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">Location</h2>
                   <ListingDetailMap
                     latitude={Number(listing!.latitude)}
@@ -460,7 +474,7 @@ export default async function ListingDetailPage({ params }: Props) {
             <div className="lg:col-span-1">
               <div
                 id="inquiry"
-                className="sticky top-28 scroll-mt-24 rounded-xl border border-border bg-white p-6 shadow-card"
+                className="sticky top-28 scroll-mt-24 rounded-xl border border-border bg-white p-6 shadow-card max-sm:p-4"
               >
                 {closed ? (
                   // Closed deal: no tour/message/brochure asks for a space
@@ -513,7 +527,7 @@ export default async function ListingDetailPage({ params }: Props) {
                     listing detail form is a high-leverage trust
                     signal — visitors are much more likely to submit
                     when they can see who will actually reply. */}
-                <div className="mt-6 pt-6 border-t border-border">
+                <div className="mt-6 pt-6 border-t border-border max-sm:mt-4 max-sm:pt-4">
                   {/* Per-listing broker override — getBrokerForListing
                       returns the broker assigned in LISTING_BROKER_MAP
                       or falls back to LISTING_DEFAULT_BROKER (Brian,
@@ -527,7 +541,7 @@ export default async function ListingDetailPage({ params }: Props) {
                 {/* Re-engagement CTA — for tenants who looked but aren't ready
                     to submit an inquiry. Drives them into the Property Alerts
                     funnel pre-filtered to similar property type. */}
-                <div className="mt-6 pt-6 border-t border-border">
+                <div className="mt-6 pt-6 border-t border-border max-sm:mt-4 max-sm:pt-4">
                   <Link
                     href={`/property-alerts?type=${encodeURIComponent(listing!.property_type)}${listing!.submarket ? `&submarket=${encodeURIComponent(listing!.submarket)}` : ''}`}
                     className="flex items-start gap-3 rounded-lg border border-gold/30 bg-gold/5 p-4 text-left transition-colors hover:border-gold hover:bg-gold/10"

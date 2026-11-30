@@ -63,23 +63,23 @@ export async function RelatedListings({
   if (scored.length === 0) return null;
 
   return (
-    <section className="section-luxury bg-background-cream border-t border-border">
+    <section className="section-luxury bg-background-cream border-t border-border max-sm:py-10">
       <Container>
-        <div className="mb-10 text-center">
+        <div className="mb-10 text-center max-sm:mb-5">
           <p className="overline mb-3">Browse Inventory</p>
           <h2 className="font-heading text-display-sm font-bold text-primary gold-line gold-line-center inline-block pb-3">
             {title}
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-body text-foreground-muted">{subtitle}</p>
+          <p className="mx-auto mt-4 max-w-xl text-body text-foreground-muted max-sm:hidden">{subtitle}</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 max-sm:gap-3">
           {scored.map(l => (
-            <PropertyCard key={l.id} listing={l} showPropertyTypeBadge />
+            <PropertyCard key={l.id} listing={l} showPropertyTypeBadge compactOnPhone />
           ))}
         </div>
 
-        <div className="mt-10 text-center">
+        <div className="mt-10 text-center max-sm:mt-5">
           <Button variant="outline" size="lg" asChild>
             <Link href="/listings">
               View All Texas Properties <ArrowRight className="ml-2 h-5 w-5" />

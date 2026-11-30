@@ -24,9 +24,12 @@ interface PropertyCardProps {
    * Default false (just transaction type) for cleaner cards on home/sub.
    */
   showPropertyTypeBadge?: boolean;
+  /** Below sm, lay the card out as a row (photo left, facts right) so a list of them stays short. */
+  compactOnPhone?: boolean;
 }
 
-export function PropertyCard({ listing, showPropertyTypeBadge = false }: PropertyCardProps) {
+export function PropertyCard({ listing, showPropertyTypeBadge = false, compactOnPhone = false }: PropertyCardProps) {
+  const compact = (classes: string) => (compactOnPhone ? classes : '');
   const priceDisplay = listing.transaction_type === 'sale' && listing.sale_price
     ? formatPrice(listing.sale_price)
     : listing.lease_rate
@@ -36,8 +39,8 @@ export function PropertyCard({ listing, showPropertyTypeBadge = false }: Propert
   const heroImage = Array.isArray(listing.images) && listing.images[0] ? listing.images[0] : null;
 
   return (
-    <Link href={`/listings/${listing.slug}`} className="card-luxury group block h-full">
-      <div className="image-luxury aspect-property bg-background-warm relative">
+    <Link href={`/listings/${listing.slug}`} className={`card-luxury group block h-full ${compact('max-sm:flex')}`}>
+      <div className={`image-luxury aspect-property bg-background-warm relative ${compact('max-sm:aspect-auto max-sm:min-h-32 max-sm:w-32 max-sm:shrink-0')}`}>
         {heroImage ? (
           <Image
             src={heroImage}
@@ -53,7 +56,7 @@ export function PropertyCard({ listing, showPropertyTypeBadge = false }: Propert
         )}
 
         {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-2">
+        <div className={`absolute top-3 left-3 flex flex-col gap-2 ${compact('max-sm:left-1.5 max-sm:top-1.5 max-sm:items-start max-sm:gap-1 max-sm:[&>span]:rounded-md max-sm:[&>span]:px-1.5 max-sm:[&>span]:py-0.5 max-sm:[&>span]:text-[0.625rem] max-sm:[&>span]:leading-tight')}`}>
           {listing.status && listing.status !== 'active' && (
             <span className={`rounded-full px-3 py-1 text-caption font-semibold uppercase text-white ${
               listing.status === 'leased' ? 'bg-slate-700'
@@ -73,27 +76,27 @@ export function PropertyCard({ listing, showPropertyTypeBadge = false }: Propert
             </span>
           )}
           {showPropertyTypeBadge && listing.property_type && (
-            <span className="rounded-full bg-white/95 px-3 py-1 text-caption font-semibold text-primary">
+            <span className={`rounded-full bg-white/95 px-3 py-1 text-caption font-semibold text-primary ${compact('max-sm:hidden')}`}>
               {propertyTypeLabel(listing.property_type)}
             </span>
           )}
         </div>
       </div>
 
-      <div className="p-6">
-        <p className="mb-1 text-caption uppercase tracking-wider text-foreground-muted">
+      <div className={`p-6 ${compact('max-sm:min-w-0 max-sm:flex-1 max-sm:p-3')}`}>
+        <p className={`mb-1 text-caption uppercase tracking-wider text-foreground-muted ${compact('max-sm:truncate')}`}>
           <MapPin className="mr-1 inline h-3 w-3" />
           {listing.city ?? 'San Antonio'}, TX
           {listing.submarket ? ` · ${listing.submarket}` : ''}
         </p>
-        <h3 className="mb-2 font-heading text-heading-sm font-semibold text-primary group-hover:text-gold transition-colors line-clamp-1">
+        <h3 className={`mb-2 font-heading text-heading-sm font-semibold text-primary group-hover:text-gold transition-colors line-clamp-1 ${compact('max-sm:mb-1 max-sm:line-clamp-2 max-sm:text-base max-sm:leading-snug')}`}>
           {listing.title}
         </h3>
         {listing.headline && (
-          <p className="mb-3 text-body-sm text-foreground-muted line-clamp-2">{listing.headline}</p>
+          <p className={`mb-3 text-body-sm text-foreground-muted line-clamp-2 ${compact('max-sm:hidden')}`}>{listing.headline}</p>
         )}
-        <p className="mb-3 price-tag text-xl">{priceDisplay}</p>
-        <div className="flex items-center gap-3 text-caption text-foreground-muted border-t border-border pt-3">
+        <p className={`mb-3 price-tag text-xl ${compact('max-sm:mb-1 max-sm:text-lg')}`}>{priceDisplay}</p>
+        <div className={`flex items-center gap-3 text-caption text-foreground-muted border-t border-border pt-3 ${compact('max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-0 max-sm:border-0 max-sm:pt-0 max-sm:[&>span:nth-child(n+4)]:hidden max-sm:[&>span[aria-hidden]]:hidden')}`}>
           <span>{propertyTypeLabel(listing.property_type)}</span>
           {sizeSummary(listing) && (
             <>
