@@ -57,6 +57,7 @@ import { HEADWALL_TOBIN_HILL } from '@/lib/press';
 import { CORE_ANSWERS } from '@/lib/answers';
 import { AiWelcome } from '@/components/marketing/AiWelcome';
 import { BUSINESS } from '@/lib/schema';
+import { HomeDoors } from '@/components/marketing/HomeDoors';
 import { SHOW_GOOGLE_RATING, HERO_MIN_REVIEWS_TO_SHOW_COUNT } from '@/lib/hero-proof';
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from '@/lib/reviews';
 
@@ -305,18 +306,7 @@ export default async function HomePage() {
           {/* Only for visitors who arrived from an AI assistant (decided client-side after mount). */}
           <AiWelcome />
 
-          <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 animate-fade-in delay-300 fill-both">
-            <div className="flex flex-col items-center gap-2">
-              <Button size="xl" fullWidth className="!text-primary" asChild>
-                <Link href="/get-started?path=tenant" data-track-id="hero_need_space">I need space <ArrowRight className="ml-2 h-5 w-5" /></Link>
-              </Button>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <Button size="xl" fullWidth className="!text-primary" asChild>
-                <Link href="/property-valuation" data-track-id="hero_own_property"><Building2 className="mr-2 h-5 w-5" />I own property</Link>
-              </Button>
-            </div>
-          </div>
+          <HomeDoors placement="hero" className="animate-fade-in delay-300 fill-both" />
           <p className="mx-auto mt-8 max-w-2xl text-body text-white/90 animate-fade-in delay-300 fill-both">
             Prefer to talk?{' '}
             <a href={`sms:${BUSINESS.phoneE164.replace(/-/g, '')}`} data-track-id="hero_text" className="inline-block py-2 font-semibold text-gold underline-offset-4 hover:underline">Text</a>
@@ -329,13 +319,6 @@ export default async function HomePage() {
               {GOOGLE_RATING.toFixed(1)} on Google{GOOGLE_REVIEW_COUNT >= HERO_MIN_REVIEWS_TO_SHOW_COUNT ? ` · ${GOOGLE_REVIEW_COUNT} reviews` : ''}
             </p>
           )}
-          <Link
-            href="/listings"
-            data-track-id="hero_browse"
-            className="mx-auto mt-3 flex min-h-[44px] w-fit items-center gap-1.5 text-body-sm font-medium text-white/60 underline-offset-4 hover:text-gold hover:underline animate-fade-in delay-300 fill-both"
-          >
-            Or browse properties <ArrowRight className="h-4 w-4" />
-          </Link>
 
         </Container>
 
@@ -538,27 +521,18 @@ export default async function HomePage() {
       {/* ── CTA ────────────────────────────────────────────────────── */}
       <section data-track-section="closing_cta" className="section-compact bg-gold">
         <Container>
-          <div className="flex flex-col items-center justify-between gap-8 text-center lg:flex-row lg:text-left">
+          <div className="flex flex-col items-center gap-6 text-center">
             <div>
               <h2 className="font-heading text-display-sm font-bold text-primary">{s.cta_headline}</h2>
               <p className="mt-2 text-body text-primary/70">{s.cta_subheadline}</p>
             </div>
-            <div className="flex flex-col items-center gap-4 shrink-0">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button size="xl" className="bg-primary text-white hover:bg-primary/90 shadow-lg font-bold" asChild>
-                  <Link href="/get-started?path=tenant" data-track-id="closing_need_space">I need space</Link>
-                </Button>
-                <Button size="xl" className="bg-primary text-white hover:bg-primary/90 shadow-lg font-bold" asChild>
-                  <Link href="/property-valuation" data-track-id="closing_own_property">I own property</Link>
-                </Button>
-              </div>
-              <p className="text-body text-primary">
-                Or{' '}
-                <a href={`sms:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">text</a>
-                {' '}/{' '}
-                <a href={`tel:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">call {BUSINESS.phoneDisplay}</a>
-              </p>
-            </div>
+            <HomeDoors placement="closing" />
+            <p className="text-body text-primary">
+              Or{' '}
+              <a href={`sms:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">text</a>
+              {' '}/{' '}
+              <a href={`tel:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">call {BUSINESS.phoneDisplay}</a>
+            </p>
           </div>
         </Container>
       </section>
