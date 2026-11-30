@@ -8,11 +8,12 @@
  * simply never read; the other half (the page the visitor was on) now rides
  * in the body from useCaptureSubmit.
  *
- * Privacy posture: coarse geo only. Vercel resolves the IP to city/region at
+ * Privacy posture: coarse geo only. The edge resolves the IP to city/region at
  * the edge and hands us those headers, so we never read, store or email the
  * address itself. The referrer is trimmed to origin + path upstream.
  */
 import { boundedObject } from '@/lib/sanitize';
+import { visitorGeo } from '@/lib/visitor-geo';
 import type { NextRequest } from 'next/server';
 
 export interface SignupContext {
@@ -148,10 +149,11 @@ export function buildSignupContext(req: NextRequest, body: Record<string, unknow
 
   // Vercel's edge geo headers. Present in production, absent locally — in
   // which case the email simply omits the line rather than guessing.
-  const city = str(h.get('x-vercel-ip-city'));
-  const region = str(h.get('x-vercel-ip-country-region'));
-  const country = str(h.get('x-vercel-ip-country'));
-  const geoParts = [city ? decodeURIComponent(city) : null, region, country && country !== 'US' ? country : null].filter(Boolean);
+  const where = visitorGeo(h);
+  const city = str(where.city);
+  const region = str(where.region);
+  const country = str(where.country);
+  const geoParts = [city, region, country && country !== 'US' ? country : null].filter(Boolean);
 
   const utm: Record<string, string> = {};
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {

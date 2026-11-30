@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { visitorGeo } from '@/lib/visitor-geo';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 import { verifyRecaptcha } from '@/lib/recaptcha';
@@ -136,10 +137,8 @@ export async function POST(req: NextRequest) {
     // Newsletter and alerts require a click; a requested download does not.
     const needsConfirmation = subscription_type === 'property-alerts' || subscription_type === 'newsletter';
     const confirmToken = needsConfirmation ? randomBytes(32).toString('hex') : null;
-    const outOfMarket = isOutOfMarket(
-      req.headers.get('x-vercel-ip-country-region'),
-      req.headers.get('x-vercel-ip-country'),
-    );
+    const where = visitorGeo(req.headers);
+    const outOfMarket = isOutOfMarket(where.region, where.country);
 
     // Save to DB
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
