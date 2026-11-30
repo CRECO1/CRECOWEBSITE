@@ -235,7 +235,9 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
 
       {/* Mobile Menu */}
       {isMenuOpen && variant !== 'minimal' && (
-        <div id="mobile-menu" className="fixed inset-0 top-20 z-40 bg-white xl:hidden">
+        /* Must scroll on its own: body scroll is locked while open, so without this
+           the bottom links and Call/Text are unreachable on short screens. */
+        <div id="mobile-menu" className="fixed inset-0 top-20 z-40 overflow-y-auto overscroll-contain bg-white pb-[env(safe-area-inset-bottom)] xl:hidden">
           <Container>
             <nav className="flex flex-col py-8">
               {navLinks.filter(link => !('isHighlight' in link && link.isHighlight)).map((link) => (

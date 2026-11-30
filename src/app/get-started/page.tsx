@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight, ArrowLeft, CheckCircle, Building2, Briefcase, Warehouse, Store, Layers,
-  MapPin, ShoppingBag, LineChart, Wrench, Compass, Star, PhoneCall,
+  MapPin, ShoppingBag, LineChart, Wrench, Compass, Star, PhoneCall, ChevronDown,
 } from 'lucide-react';
 import { Header, Footer } from '@/components/layout';
 import { Button } from '@/components/ui/Button';
@@ -17,8 +17,8 @@ import { PRIMARY_BROKER } from '@/lib/broker';
 import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from '@/lib/reviews';
 
 /**
- * /get-started — the short funnel (v3: ONE screen after picking a path; questions are optional
- * taps under the contact fields, never a step between the visitor and the submit).
+ * /get-started — the short funnel (v4: ONE screen after picking a path; the submit button sits
+ * right under the contact fields, and the optional questions are folded behind "Add details").
  *
  * History (v2): 
  *
@@ -42,8 +42,9 @@ import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from '@/lib/reviews';
  * Questions are data — edit PATHS, not JSX. Keep every path at 3 or fewer.
  */
 
-// v3: one screen — contact fields first, the questions are optional taps below them.
-const FUNNEL_VERSION = 'v3';
+// v4: one screen — contact fields, optional questions collapsed, submit. (v3 showed every
+// question open, which put the submit button two phone screens down.)
+const FUNNEL_VERSION = 'v4';
 
 type Path = 'tenant' | 'buyer' | 'seller' | 'pm' | 'exploring';
 
@@ -668,16 +669,16 @@ export default function GetStartedPage() {
     const field = 'w-full rounded-lg border border-border px-4 py-3 text-body-sm text-primary focus:outline-none focus:ring-2 focus:ring-gold-dark';
     return (
       <Shell>
-        <Container className="py-12 sm:py-16">
+        <Container className="py-6 sm:py-16">
           <div className="mx-auto max-w-lg">
-            <div className="mb-6 text-center">
-              <PathIcon className="mx-auto mb-4 h-10 w-10 text-gold" />
+            <div className="mb-4 text-center sm:mb-6">
+              <PathIcon className="mx-auto mb-4 hidden h-10 w-10 text-gold sm:block" />
               <h1 className="mb-2 font-heading text-display-sm font-bold text-primary">{config.finishHeading}</h1>
             </div>
-            <div className="mb-6 rounded-xl bg-white/70 px-4 py-3">
+            <div className="mb-4 rounded-xl bg-white/70 px-4 py-2 sm:mb-6 sm:py-3">
               <BrokerTrust compact />
             </div>
-            <form onSubmit={handleContact} className="space-y-4 rounded-2xl bg-white p-6 shadow-card sm:p-8">
+            <form onSubmit={handleContact} className="space-y-3 rounded-2xl bg-white px-5 pb-5 pt-1 shadow-card sm:space-y-4 sm:p-8">
               <Honeypot />
               <div>
                 <label htmlFor="gs-name" className="label-readable">Your name *</label>
@@ -693,11 +694,14 @@ export default function GetStartedPage() {
                 </label>
                 <input id="gs-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" autoComplete="email" className={field} />
               </div>
+              {/* Collapsed by default so the submit button stays next to the contact fields. */}
               {STEPS.some(st => st.type === 'choice') && (
-                <div className="space-y-4 border-t border-border pt-4">
-                  <p className="text-body-sm font-semibold text-primary">
-                    Help us find the right fit <span className="font-normal text-foreground-muted">— optional, tap any that apply</span>
-                  </p>
+                <details key={path} className="group border-t border-border pt-2">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-body-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+                    <span>Add details <span className="font-normal text-foreground-muted">(optional)</span></span>
+                    <ChevronDown className="h-5 w-5 shrink-0 text-gold-dark transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="space-y-4 pt-3">
                   {STEPS.filter(st => st.type === 'choice' && st.options).map(st => (
                     <fieldset key={st.id}>
                       <legend className="mb-2 text-body-sm text-foreground-muted">{st.question}</legend>
@@ -723,7 +727,8 @@ export default function GetStartedPage() {
                       </div>
                     </fieldset>
                   ))}
-                </div>
+                  </div>
+                </details>
               )}
               {path === 'exploring' && (
                 <div>
@@ -739,13 +744,13 @@ export default function GetStartedPage() {
                   />
                 </div>
               )}
-              <p className="text-caption text-foreground-muted">
-                By submitting, you agree to be contacted by CRECO. We never share your information.
-              </p>
               <Button type="submit" size="lg" fullWidth loading={loading}>
                 {config.ctaCopy}
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
+              <p className="text-caption text-foreground-muted">
+                By submitting, you agree to be contacted by CRECO. We never share your information.
+              </p>
               {submitError && (
                 <p role="alert" aria-live="assertive" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-body-sm text-destructive">
                   {submitError}
