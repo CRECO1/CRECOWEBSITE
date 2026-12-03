@@ -120,14 +120,15 @@ export const SERVICES: ServiceContent[] = [
     slug: 'tenant-representation',
     icon: Briefcase,
     title: 'Tenant Representation',
-    metaTitle: 'Tenant Representation in San Antonio | CRECO',
-    h1: 'Tenant Representation in San Antonio & the Hill Country',
+    metaTitle: 'San Antonio Tenant Rep & Representation | CRECO',
+    h1: 'San Antonio Tenant Rep for Commercial Space',
     shortDescription: 'Site selection and lease negotiation for businesses leasing retail, restaurant, office, medical office, industrial, and flex space — one of CRECO\'s full-service lines alongside landlord representation and investment sales.',
-    metaDescription: 'Tenant representation for retail, restaurant, office, medical, industrial, and flex tenants in San Antonio, Fair Oaks Ranch, and the Hill Country — from a full-service brokerage that also represents landlords, owners, and investors.',
+    metaDescription: 'San Antonio tenant rep for office, retail, medical, industrial and flex space. Site search and lease negotiation, typically free to tenants. (210) 817-3443.',
     keywords: [
       'tenant representation texas',
       'commercial tenant rep texas',
       'tenant representation san antonio',
+      'tenant rep san antonio',
       'tenant representation austin',
       'tenant representation houston',
       'tenant representation dallas',
@@ -180,6 +181,10 @@ export const SERVICES: ServiceContent[] = [
       {
         q: 'Can CRECO represent both landlords and tenants?',
         a: 'Across its business, yes — CRECO runs landlord and owner assignments and tenant and buyer assignments at the same time. On one specific transaction, the two sides stay separate by default. If a tenant CRECO represents wants to see a property CRECO also lists for the owner, CRECO discloses that up front, and can act as an intermediary only if both the tenant and the owner authorize it in writing, as Texas law requires. That is a disclosed, mutually consented arrangement — never the default and never silent.',
+      },
+      {
+        q: 'Who is a tenant rep in San Antonio?',
+        a: 'CRECO is a commercial real estate brokerage that provides tenant representation in San Antonio and the Hill Country. Zack Stovall (Broker) and Brian Blanco (Director of Leasing) help businesses find and negotiate office, retail, medical office, industrial and flex space, including Stone Oak, the Medical Center, Northwest San Antonio, the I-10 corridor, Boerne, Fair Oaks Ranch and New Braunfels. Call (210) 817-3443.',
       },
       {
         q: 'How much does tenant representation cost?',
