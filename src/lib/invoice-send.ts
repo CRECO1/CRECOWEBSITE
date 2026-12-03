@@ -59,7 +59,7 @@ export async function sendInvoiceEmail(opts: SendInvoiceOptions): Promise<string
 
   const { invoice, subject, message, cc, replyTo, extraAttachments } = opts;
 
-  const pdf = await renderInvoicePdf(invoice);
+  const pdf = await renderInvoicePdf(invoice, true); // the email carries each person's own invoice page link
   const pdfBuffer = Buffer.from(pdf);
 
   // Invoice PDF is always first; extras (W-9, etc.) tail behind. Most

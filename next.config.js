@@ -24,6 +24,7 @@ const cspDirectives = {
     'https://www.google.com/recaptcha/', // reCAPTCHA (path-scoped: not all of google.com)
     'https://www.gstatic.com/recaptcha/', // reCAPTCHA assets
     'https://va.vercel-scripts.com',     // Vercel Analytics
+    'https://js.stripe.com',             // card form on the invoice page
   ],
   'style-src': [
     "'self'",
@@ -43,6 +44,7 @@ const cspDirectives = {
   ],
   'connect-src': [
     "'self'",
+    'https://api.stripe.com',
     'https://www.fairoaksrealtygroup.com', // live pageview beacon → CRM ingest
     'https://*.supabase.co',             // Supabase API + Storage
     'https://*.supabase.in',
@@ -58,6 +60,8 @@ const cspDirectives = {
   ],
   'frame-src': [
     "'self'",
+    'https://js.stripe.com',
+    'https://hooks.stripe.com',
     'https://www.google.com',            // reCAPTCHA challenge iframe (if interactive falls back)
   ],
   'object-src': ["'none'"],

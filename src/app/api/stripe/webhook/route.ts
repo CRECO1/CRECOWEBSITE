@@ -89,7 +89,12 @@ export async function POST(req: NextRequest) {
       // Paid on the initial completion event, so this is a no-op. Listed
       // here so the user knows it's expected (and doesn't trigger an
       // "unknown event" warning in logs).
-      case 'payment_intent.succeeded':
+      case 'payment_intent.succeeded': {
+        // Only the invoice page's card form. Payment Links are recorded from checkout.session.completed above.
+        const pi = event.data.object as Stripe.PaymentIntent;
+        if (pi.metadata?.kind === 'card_form') await handleCardPayment(pi);
+        break;
+      }
       case 'payment_intent.payment_failed':
         break;
       default:
@@ -195,6 +200,25 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     if ((payErr as { code?: string }).code === '23505') return;
     throw new Error(`invoice_payments insert failed: ${payErr.message}`);
   }
+}
+
+/** A card payment from the invoice page. The ledger gets the invoice money only; the fee is noted, not counted. */
+async function handleCardPayment(pi: Stripe.PaymentIntent) {
+  const invoiceId = pi.metadata.invoice_id;
+  const fee = Number(pi.metadata.card_fee_cents ?? 0);
+  const amount = (pi.amount_received - fee) / 100;
+  if (!invoiceId || !(amount > 0)) return;
+  const supabase = svcSupabase();
+  const { data: invoice, error } = await supabase.from('invoices').select('id, status, workspace_id').eq('id', invoiceId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!invoice) return;
+  if (invoice.status === 'void') { console.error('Card payment received for a void invoice; refund it in Stripe', invoiceId, pi.id); return; }
+  const { error: payErr } = await supabase.from('invoice_payments').insert({
+    workspace_id: invoice.workspace_id, invoice_id: invoiceId, amount, method: 'Stripe (Card)', source: 'stripe',
+    paid_at: new Date().toISOString().slice(0, 10),
+    notes: `Stripe card ${pi.id}${fee ? ` · card fee $${(fee / 100).toFixed(2)} paid on top` : ''}`, // unique per payment: repeats are refused
+  });
+  if (payErr && (payErr as { code?: string }).code !== '23505') throw new Error(`invoice_payments insert failed: ${payErr.message}`);
 }
 
 /**

@@ -10,13 +10,14 @@
 
 import type { Invoice } from './invoices';
 import { formatMoney, formatDate } from './invoices';
+import { cardFeeOn } from './card-fee';
 import { getLogoLightDataUri, LOGO_ASPECT } from './pdf-logo';
 
 const CRECO_GOLD: [number, number, number] = [201, 169, 98];      // #C9A962
 const CRECO_BLACK: [number, number, number] = [26, 26, 26];       // #1A1A1A
 const MUTED: [number, number, number] = [120, 120, 120];
 
-export async function renderInvoicePdf(invoice: Invoice): Promise<Uint8Array> {
+export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promise<Uint8Array> {
   // jsPDF is heavy, dynamic-import so the rest of the runtime doesn't pay
   // the load cost when invoices aren't being rendered.
   const { jsPDF } = await import('jspdf');
@@ -248,7 +249,9 @@ export async function renderInvoicePdf(invoice: Invoice): Promise<Uint8Array> {
 
   const payLines: string[] = [];
   if (invoice.stripe_payment_link_url) {
-    payLines.push('Pay online (card or ACH): ' + invoice.stripe_payment_link_url);
+    // with the card fee on, the stored link takes bank payments only
+    if (cardFeeOn()) payLines.push(emailed ? 'Pay online: use "View invoice online" in your invoice email' : 'Pay online by bank: ' + invoice.stripe_payment_link_url);
+    else payLines.push('Pay online (card or ACH): ' + invoice.stripe_payment_link_url);
   }
   payLines.push('Mail check to: 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015');
   payLines.push('Make checks payable to: CRECO - Commercial Real Estate Company');

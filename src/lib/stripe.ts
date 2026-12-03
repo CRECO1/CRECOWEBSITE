@@ -16,6 +16,7 @@
 
 import Stripe from 'stripe';
 import type { Invoice } from './invoices';
+import { cardFeeOn } from './card-fee';
 
 /** Lazy-construct the client. Returns null if the key isn't configured. */
 let _client: Stripe | null | undefined;
@@ -85,7 +86,8 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
     // have ACH activated in their Stripe Dashboard — which the user does).
     // 'card' covers cards. Stripe handles Plaid + microdeposit verification
     // on the hosted page.
-    payment_method_types: ['card', 'us_bank_account'],
+    // With the card fee on, the link is bank only: cards pay on the invoice page, where the card type is checked.
+    payment_method_types: cardFeeOn() ? ['us_bank_account'] : ['card', 'us_bank_account'],
     // Metadata flows: Payment Link → Checkout Session, so the webhook sees
     // invoice_id when checkout.session.completed fires.
     metadata: {

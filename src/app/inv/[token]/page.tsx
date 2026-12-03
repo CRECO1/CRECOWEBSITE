@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { formatMoney, formatDate, type Invoice, type InvoiceLineItem } from '@/lib/invoices';
 import { verifyInvoiceView } from '@/lib/invoice-view-token';
 import InvoiceActions from './InvoiceActions';
+import { cardFeeOn } from '@/lib/card-fee';
 
 /**
  * /inv/[token] — the invoice a recipient opens from "View invoice online" in the email.
@@ -71,7 +72,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
           </table>
         )}
 
-        <InvoiceActions token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0} />
+        <InvoiceActions token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0}
+          cardKey={cardFeeOn() && inv.status !== 'void' ? process.env.STRIPE_PUBLISHABLE_KEY : null} />
 
         {inv.payment_terms && <p style={{ color: '#525252', fontSize: 14 }}>{inv.payment_terms}</p>}
         <p style={{ margin: '20px 0 0', color: '#525252', fontSize: 14 }}>

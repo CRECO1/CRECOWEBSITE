@@ -11,6 +11,7 @@
  * you change the email's appearance, change it here.
  */
 
+import { cardFeeOn } from './card-fee';
 import { formatMoney, formatDate, type Invoice } from './invoices';
 import { escapeHtml } from './sanitize';
 
@@ -35,7 +36,7 @@ export function buildInvoiceEmailHtml({ invoice, message, viewUrl, copyOf }: Inv
   const viewBlock = viewUrl
     ? `<p style="margin:16px 0"><a href="${escapeHtml(viewUrl)}" style="display:inline-block;background:#ffffff;color:#1A1A1A;padding:11px 20px;border-radius:8px;font-weight:700;text-decoration:none;border:1px solid #1A1A1A">View invoice online</a></p>`
     : '';
-  const payLinkBlock = invoice.stripe_payment_link_url
+  const payLinkBlock = invoice.stripe_payment_link_url && !(cardFeeOn() && viewUrl)
     ? `<p style="margin:16px 0"><a href="${escapeHtml(invoice.stripe_payment_link_url)}" style="display:inline-block;background:#1A1A1A;color:#C9A962;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none">Pay online →</a></p>`
     : '';
 
