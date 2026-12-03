@@ -6,9 +6,9 @@ import { DEFAULT_OG_IMAGE } from '@/lib/og';
 import { CityAssetPage } from '@/components/marketing/CityAssetPage';
 
 export const metadata: Metadata = {
-  title: "Fair Oaks Ranch Office Space for Lease | CRECO",
+  title: "Office Space for Lease in Fair Oaks Ranch, TX | CRECO",
   description:
-    "Fair Oaks Ranch office space and executive suites for lease on Fair Oaks Pkwy, from the broker headquartered in Fair Oaks Ranch.",
+    "Office space and executive suites for lease on Fair Oaks Pkwy in Fair Oaks Ranch, TX, direct from the owner and broker. Call (210) 817-3443.",
   keywords: [
     "fair oaks ranch office space",
     "fair oaks ranch executive suites",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/fair-oaks-ranch-office-space' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: "Fair Oaks Ranch Office Space for Lease | CRECO",
+    title: "Office Space for Lease in Fair Oaks Ranch, TX | CRECO",
     description:
       "Executive suites and professional office in a high-income Hill Country community. CRECO owns and leases office space on Fair Oaks Pkwy.",
     url: 'https://www.crecotx.com/fair-oaks-ranch-office-space',

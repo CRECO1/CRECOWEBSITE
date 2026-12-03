@@ -12,6 +12,14 @@ import { BUSINESS, breadcrumbList, businessRef } from '@/lib/schema';
 
 const SELL_FAQS = [
   {
+    q: 'Who can help me sell my commercial property in San Antonio?',
+    a: `CRECO is a licensed commercial real estate brokerage (TREC #${BUSINESS.trecLicense}) serving San Antonio and the Texas Hill Country. We sell retail centers, office and medical buildings, industrial and warehouse, flex, land and investment property. Call ${BUSINESS.phoneDisplay}.`,
+  },
+  {
+    q: 'How do I find out what my commercial property is worth?',
+    a: 'Ask CRECO for a no-obligation broker opinion of value, typically ready within one to two business days. We look at the property, its rent roll and operating history, and comparable deals. A broker opinion of value is not an appraisal.',
+  },
+  {
     q: 'How do I sell or lease my commercial property in Texas with CRECO?',
     a: `Request a broker opinion of value on this page or call ${BUSINESS.phoneDisplay}. CRECO tours the property, reviews the rent roll and operating history, benchmarks comparable Texas transactions, and delivers a no-obligation value range and marketing strategy.`,
   },
@@ -80,10 +88,11 @@ export default function SellPage() {
                 <p className="overline mb-4 text-gold">Dispositions</p>
                 <h1 className="mb-6 font-heading text-display font-bold text-white">
                   Sell Your<br />
-                  <span className="text-gradient-gold">Commercial Property</span>
+                  <span className="text-gradient-gold">Commercial Property</span><br />
+                  in San Antonio
                 </h1>
                 <p className="mb-8 max-w-lg text-body-lg text-white/70">
-                  Feasibility run, priced to real comps, marketed to CRECO&apos;s buyer and investor network, and negotiated through to close.
+                  CRECO sells retail, office, medical, industrial, flex and land in San Antonio, the Hill Country and across Texas. We study feasibility, price to real comps, market to our buyer and investor network and negotiate through closing.
                 </p>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                   <Button size="lg" asChild>

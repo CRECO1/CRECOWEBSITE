@@ -10,7 +10,7 @@ import { HOW_TO_LEASE_FAIR_OAKS } from '@/lib/answers';
 export const metadata: Metadata = {
   title: 'Fair Oaks Ranch Commercial Real Estate Broker | CRECO',
   description:
-    'CRECO is the commercial real estate brokerage headquartered in Fair Oaks Ranch, TX — tenant, landlord, and investment sales across Boerne and the Hill Country.',
+    'Fair Oaks Ranch commercial real estate broker, headquartered on Fair Oaks Pkwy. Lease, buy or sell retail, office and land. Call (210) 817-3443.',
   keywords: [
     'fair oaks ranch commercial real estate',
     'fair oaks ranch retail space',
@@ -48,7 +48,7 @@ export default function FairOaksRanchPage() {
         city: 'Fair Oaks Ranch',
         cityShort: 'Fair Oaks Ranch',
         heroEyebrow: 'Headquartered in Fair Oaks Ranch · Tenants · Landlords · Investors',
-        heroTitle: 'Fair Oaks Ranch commercial real estate — from the full-service brokerage headquartered here.',
+        heroTitle: 'Fair Oaks Ranch commercial real estate, from the brokerage headquartered here.',
         heroSubhead:
           "CRECO is headquartered at 8000 Fair Oaks Pkwy, Suite 100 — inside the mixed-use center we own and operate — and is developing Elkhorn Point, a new ±20,000 SF retail center on Dietz Elkhorn Rd. We represent tenants, landlords, owners, and investors in Fair Oaks Ranch, Boerne, and the Hill Country across retail, restaurant, office, medical, industrial, flex, and land — for lease and for sale.",
         quickAnswer:
@@ -135,6 +135,10 @@ export default function FairOaksRanchPage() {
         faqs: [
           HOW_TO_LEASE_FAIR_OAKS,
           {
+            q: 'Is there commercial space for lease in Fair Oaks Ranch?',
+            a: 'CRECO owns and leases 8000 Fair Oaks Plaza, a retail building and two executive office suite buildings on Fair Oaks Pkwy, and is pre-leasing Elkhorn Point, a new retail center on Dietz Elkhorn Rd. Availability changes, so call (210) 817-3443 for what is open now.',
+          },
+          {
             q: 'Who does commercial real estate in Fair Oaks Ranch, TX?',
             a: 'CRECO - Commercial Real Estate Company is a full-service commercial real estate brokerage representing tenants, landlords, owners, and investors across retail, office, industrial, flex, and land — for lease and for sale — in San Antonio and the Texas Hill Country. It is headquartered in Fair Oaks Ranch at 8000 Fair Oaks Pkwy, Suite 100 (TREC #9014367), and it owns and operates 8000 Fair Oaks Plaza and is developing the Elkhorn Point retail center. Call (210) 817-3443.',
           },
@@ -173,6 +177,7 @@ export default function FairOaksRanchPage() {
           },
         ],
         propertyLinks: [
+          { label: 'Sell your commercial property', href: '/sell', description: 'Broker opinion of value and sale marketing for Fair Oaks Ranch, Hill Country and San Antonio owners.' },
           { label: 'Retail space for lease', href: '/fair-oaks-ranch-retail-space', description: 'Retail in Fair Oaks Ranch and across Texas — strip centers, end-caps with drive-thru, restaurants, and pad sites.' },
           { label: 'Office space for lease', href: '/fair-oaks-ranch-office-space', description: 'Professional services office in Fair Oaks Ranch and the broader I-10 corridor.' },
           { label: 'Lytle commercial real estate', href: '/lytle-commercial-real-estate', description: 'Our Lytle market page: The Mill at 15033 Main St and small-space retail on the I-35 corridor.' },
