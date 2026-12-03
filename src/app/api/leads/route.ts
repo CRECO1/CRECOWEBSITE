@@ -237,6 +237,9 @@ export async function POST(req: NextRequest) {
     // Anti-spam: reCAPTCHA v3 score check (no-op if RECAPTCHA_SECRET_KEY unset)
     const captcha = await verifyRecaptcha(recaptchaToken);
     if (!captcha.ok) {
+      // Without this a blocked submission leaves no trace of why. No personal
+      // details: just enough to tell a bot from a lost lead.
+      console.warn('[leads] rejected on spam check', { reason: captcha.reason, score: captcha.score ?? null, source });
       return NextResponse.json({ error: 'Spam check failed', reason: captcha.reason }, { status: 400 });
     }
 
