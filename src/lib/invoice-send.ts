@@ -39,7 +39,7 @@ export interface SendInvoiceOptions {
   extraAttachments?: { filename: string; content: Buffer }[];
 }
 
-function getFromEmail(): string {
+export function getFromEmail(): string {
   if (process.env.RESEND_FROM_EMAIL) return process.env.RESEND_FROM_EMAIL;
   if (process.env.RESEND_FROM_VERIFIED === 'true') return 'CRECO <noreply@crecotx.com>';
   return 'onboarding@resend.dev';

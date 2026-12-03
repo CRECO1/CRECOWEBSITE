@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/stripe';
+import { alertPayment } from '@/lib/payment-alert';
 
 /**
  * POST /api/stripe/webhook
@@ -32,6 +33,8 @@ import { getStripe } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 function svcSupabase() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -125,14 +128,17 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   // times for the same checkout.
   const { data: invoice } = await supabase
     .from('invoices')
-    .select('id, status, workspace_id')
+    .select('id, status, workspace_id, invoice_number, client_name')
     .eq('id', invoiceId)
     .single();
   if (!invoice) {
     console.warn('Webhook: invoice not found', invoiceId);
     return;
   }
-  if (invoice.status === 'void') return; // never record a payment against a voided invoice
+  if (invoice.status === 'void') { // never record a payment against a voided invoice, but someone has to refund it
+    await alertPayment(`Payment on a VOID invoice ${invoice.invoice_number}`, [`${usd((session.amount_total ?? 0) / 100)} was paid on a void invoice. It was not recorded. Check Stripe and refund if needed.`], invoiceId);
+    return;
+  }
 
   // Idempotency — Stripe retries the same session for up to 3 days. Each ledger
   // row is tagged with the session id; skip if we've already recorded it.
@@ -200,6 +206,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     if ((payErr as { code?: string }).code === '23505') return;
     throw new Error(`invoice_payments insert failed: ${payErr.message}`);
   }
+  // A bank payment is only started at this point; the money takes a few business days.
+  const clearing = session.payment_status !== 'paid';
+  await alertPayment(`${clearing ? 'Bank payment started' : 'Payment received'}: ${usd(paidAmount)} on ${invoice.invoice_number}`, [
+    `${invoice.client_name} paid ${usd(paidAmount)} on invoice ${invoice.invoice_number} (${paidMethod}).`,
+    ...(clearing ? ['The bank transfer has not cleared yet. It usually takes 3 to 5 business days, and you will get another email if it fails.'] : []),
+  ], invoiceId);
 }
 
 /** A card payment from the invoice page. The ledger gets the invoice money only; the fee is noted, not counted. */
@@ -209,16 +221,23 @@ async function handleCardPayment(pi: Stripe.PaymentIntent) {
   const amount = (pi.amount_received - fee) / 100;
   if (!invoiceId || !(amount > 0)) return;
   const supabase = svcSupabase();
-  const { data: invoice, error } = await supabase.from('invoices').select('id, status, workspace_id').eq('id', invoiceId).maybeSingle();
+  const { data: invoice, error } = await supabase.from('invoices').select('id, status, workspace_id, invoice_number, client_name').eq('id', invoiceId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!invoice) return;
-  if (invoice.status === 'void') { console.error('Card payment received for a void invoice; refund it in Stripe', invoiceId, pi.id); return; }
+  if (invoice.status === 'void') { await alertPayment(`Payment on a VOID invoice ${invoice.invoice_number}`, [`A card was charged ${usd(pi.amount_received / 100)} on a void invoice. It was not recorded. Refund it in Stripe.`], invoiceId); return; }
   const { error: payErr } = await supabase.from('invoice_payments').insert({
     workspace_id: invoice.workspace_id, invoice_id: invoiceId, amount, method: 'Stripe (Card)', source: 'stripe',
     paid_at: new Date().toISOString().slice(0, 10),
     notes: `Stripe card ${pi.id}${fee ? ` · card fee $${(fee / 100).toFixed(2)} paid on top` : ''}`, // unique per payment: repeats are refused
   });
-  if (payErr && (payErr as { code?: string }).code !== '23505') throw new Error(`invoice_payments insert failed: ${payErr.message}`);
+  if (payErr) {
+    if ((payErr as { code?: string }).code === '23505') return; // already recorded and announced
+    throw new Error(`invoice_payments insert failed: ${payErr.message}`);
+  }
+  await alertPayment(`Payment received: ${usd(amount)} on ${invoice.invoice_number}`, [
+    `${invoice.client_name} paid ${usd(amount)} on invoice ${invoice.invoice_number} by card.`,
+    ...(fee ? [`They also paid the ${usd(fee / 100)} card fee.`] : []),
+  ], invoiceId);
 }
 
 /**
@@ -228,6 +247,9 @@ async function handleCardPayment(pi: Stripe.PaymentIntent) {
  * reminders cron, that's their call.
  */
 async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
+  // A declined card is shown to the payer on the spot and no money moved: it must not undo earlier payments.
+  // Only a bank transfer can fail after we have recorded it.
+  if (eventType === 'charge.failed' && charge.payment_method_details?.type !== 'us_bank_account') return;
   // We need the invoice_id from the parent payment intent's metadata
   // (the metadata flows from PaymentLink → Session → PaymentIntent → Charge).
   let invoiceId = charge.metadata?.invoice_id;
@@ -242,7 +264,12 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
       }
     }
   }
-  if (!invoiceId) return;
+  const what = eventType === 'charge.failed' ? 'Bank payment FAILED' : eventType === 'charge.refunded' ? 'Payment refunded' : 'Payment DISPUTED';
+  if (!invoiceId) {
+    // Links made before invoice ids were copied onto the charge: we cannot match it, so a person must.
+    await alertPayment(`${what}: ${usd(charge.amount / 100)}`, [`Stripe charge ${charge.id} could not be matched to an invoice. Check Stripe and update the invoice by hand.`]);
+    return;
+  }
 
   // Read existing notes before reverting so we can append a status note
   // (rather than clobber prior admin context).
@@ -271,4 +298,5 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
     .from('invoices')
     .update({ internal_notes })
     .eq('id', invoiceId);
+  await alertPayment(`${what}: ${usd(charge.amount / 100)}`, ['The Stripe payment was removed from the invoice in your billing records. Check the invoice and Stripe.', `Charge: ${charge.id}`], invoiceId);
 }

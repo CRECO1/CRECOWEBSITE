@@ -101,6 +101,8 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
         custom_message: `Thanks for paying ${invoice.invoice_number}. We'll send a receipt to ${invoice.client_email}.`,
       },
     },
+    // Copied onto the charge too, so a failed bank transfer or refund can be matched to its invoice.
+    payment_intent_data: { metadata: { invoice_id: invoice.id, invoice_number: invoice.invoice_number } },
     // Restrict to one payment per link — invoices shouldn't be paid twice.
     restrictions: { completed_sessions: { limit: 1 } },
   });
