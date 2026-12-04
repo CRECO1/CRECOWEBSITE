@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWorkspaceAdmin } from '@/lib/api-auth';
 import { clampString, MAX_LEN } from '@/lib/sanitize';
-import { deactivateInvoicePaymentLinks, isStripeConfigured } from '@/lib/stripe';
+import { syncInvoicePaymentLink } from '@/lib/payment-link-sync';
 
 /**
  * PATCH /api/plaid/transactions/[id]
@@ -125,7 +125,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
    * Side effects (in order):
    *   1. UPDATE invoices SET status='paid' ...
    *   2. UPDATE bank_transactions SET status='reconciled', reconciled_invoice_id
-   *   3. If that paid it in full, turn off its Stripe Payment Link(s) (best-effort)
+   *   3. Match its Stripe Payment Link to the new balance (best-effort)
    *
    * The invoice's paid_amount uses the txn's absolute amount (which may
    * exceed the invoice total if the deposit covers fees) and paid_at uses
@@ -202,23 +202,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: tErr.message }, { status: 500 });
     }
 
-    // 3. Paid in full: turn off the payment link(s). A part payment keeps the link. Called directly rather than
-    //    through our own route, which would not receive the operator's session.
+    // 3. Bring the payment link in line with what is now owed (off when paid in full, a new one after a part
+    //    payment). Called directly rather than through our own route, which would not receive the session.
     let linkStillOn = false;
-    const { data: after } = await supabase.from('invoices').select('status').eq('id', invoiceId).single();
-    if (after?.status === 'paid' && (inv.stripe_payment_link_url || isStripeConfigured())) {
-      try {
-        await deactivateInvoicePaymentLinks(invoiceId, inv.stripe_payment_link_url);
-        if (inv.stripe_payment_link_url) {
-          await supabase.from('invoices').update({ stripe_payment_link_url: null }).eq('id', invoiceId);
-        }
-      } catch (err) {
-        linkStillOn = true;
-        console.warn('[apply_to_invoice] Stripe link deactivation failed (continuing):', err);
-      }
+    let linkReplaced = false;
+    try {
+      const synced = await syncInvoicePaymentLink(supabase, invoiceId);
+      linkReplaced = synced.result === 'replaced' && synced.sent;
+    } catch (err) {
+      linkStillOn = true;
+      console.warn('[apply_to_invoice] payment link update failed (continuing):', err);
     }
 
-    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount, link_still_on: linkStillOn });
+    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount, link_still_on: linkStillOn, link_replaced: linkReplaced });
   }
 
   if (action === 'reconcile') {

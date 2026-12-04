@@ -201,6 +201,12 @@ export function balanceDue(inv: Pick<Invoice, 'total' | 'paid_amount' | 'credite
   return round2(Number(inv.total) - Number(inv.paid_amount ?? 0) - Number(inv.credited_amount ?? 0));
 }
 
+/** The figure to print as owed: the balance after payments and credits; a settled invoice still prints its total. */
+export function amountToPrint(inv: Pick<Invoice, 'total' | 'paid_amount' | 'credited_amount'>): number {
+  const due = balanceDue(inv);
+  return due > 0 ? due : Number(inv.total);
+}
+
 /** Statuses that still owe money (contribute to AR / outstanding totals). */
 export function isOutstanding(status: InvoiceStatus): boolean {
   return status === 'sent' || status === 'overdue' || status === 'partial';

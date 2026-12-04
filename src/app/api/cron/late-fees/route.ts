@@ -3,6 +3,7 @@ import { isCronAuthorized } from '@/lib/cron-auth';
 import { createClient } from '@supabase/supabase-js';
 import type { Invoice, InvoiceLineItem, LateFeeSettings } from '@/lib/invoices';
 import { calculateTotals, round2 } from '@/lib/invoices';
+import { syncInvoicePaymentLink } from '@/lib/payment-link-sync';
 
 /**
  * GET /api/cron/late-fees
@@ -204,6 +205,10 @@ export async function GET(req: NextRequest) {
         })
         .eq('id', inv.id);
       if (updErr) throw new Error(`Total update: ${updErr.message}`);
+
+      // The old payment link would collect the amount without the fee.
+      try { await syncInvoicePaymentLink(supabase, inv.id); }
+      catch (err) { result.errors.push({ invoice_id: inv.id, error: `Payment link: ${err instanceof Error ? err.message : String(err)}` }); }
 
       result.fees_added++;
       result.added.push({

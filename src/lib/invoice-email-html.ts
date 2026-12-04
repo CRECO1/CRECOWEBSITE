@@ -12,7 +12,7 @@
  */
 
 import { cardFeeOn } from './card-fee';
-import { formatMoney, formatDate, type Invoice } from './invoices';
+import { formatMoney, formatDate, amountToPrint, type Invoice } from './invoices';
 import { escapeHtml } from './sanitize';
 
 export interface InvoiceEmailHtmlOptions {
@@ -40,7 +40,7 @@ export function buildInvoiceEmailHtml({ invoice, message, viewUrl, copyOf }: Inv
     ? `<p style="margin:16px 0"><a href="${escapeHtml(invoice.stripe_payment_link_url)}" style="display:inline-block;background:#1A1A1A;color:#C9A962;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none">Pay online →</a></p>`
     : '';
 
-  const safeTotal = escapeHtml(formatMoney(invoice.total));
+  const safeTotal = escapeHtml(formatMoney(amountToPrint(invoice)));
   const safeIssue = escapeHtml(formatDate(invoice.issue_date));
   const safeDue = escapeHtml(formatDate(invoice.due_date));
   const safeNumber = escapeHtml(invoice.invoice_number);

@@ -15,7 +15,7 @@
  */
 
 import Stripe from 'stripe';
-import type { Invoice } from './invoices';
+import { balanceDue, type Invoice } from './invoices';
 
 /** Lazy-construct the client. Returns null if the key isn't configured. */
 let _client: Stripe | null | undefined;
@@ -56,9 +56,10 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
   if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
 
   // Stripe wants amounts in cents — convert from numeric(12,2)
-  const amountCents = Math.round(Number(invoice.total) * 100);
+  // What is still owed, not the invoice total: part payments and credits come off.
+  const amountCents = Math.round(balanceDue(invoice) * 100);
   if (amountCents <= 0) {
-    throw new Error('Invoice total must be greater than zero before generating a payment link');
+    throw new Error('Nothing is owed on this invoice, so there is no payment link to make');
   }
 
   const productName = invoice.invoice_number
@@ -130,4 +131,28 @@ export async function deactivateInvoicePaymentLinks(invoiceId: string, storedUrl
   const results = await Promise.allSettled(ids.map(id => stripe.paymentLinks.update(id, { active: false })));
   for (const r of results) if (r.status === 'rejected') throw r.reason;
   return ids.length;
+}
+
+/** The invoice's live links that ask for something other than what is owed. Only links we made carry its id. */
+export async function findStaleInvoiceLinks(invoiceId: string, dueCents: number): Promise<{ id: string; url: string }[]> {
+  const stripe = getStripe();
+  if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
+  const stale: { id: string; url: string }[] = [];
+  for await (const link of stripe.paymentLinks.list({ active: true, limit: 100 })) {
+    if (link.metadata?.invoice_id !== invoiceId) continue;
+    const items = await stripe.paymentLinks.listLineItems(link.id, { limit: 100 });
+    if (items.data.reduce((sum, i) => sum + i.amount_total, 0) !== dueCents) stale.push({ id: link.id, url: link.url });
+  }
+  return stale;
+}
+
+/** Turn off links whose amount changed, telling anyone who clicks an old one where to go. Throws if any refuses. */
+export async function retirePaymentLinks(ids: string[]): Promise<void> {
+  const stripe = getStripe();
+  if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
+  const results = await Promise.allSettled(ids.map(id => stripe.paymentLinks.update(id, {
+    active: false,
+    inactive_message: 'The amount on this invoice has changed. Use "View invoice online" in your invoice email for the current payment link, or call (210) 817-3443.',
+  })));
+  for (const r of results) if (r.status === 'rejected') throw r.reason;
 }

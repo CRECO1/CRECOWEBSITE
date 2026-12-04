@@ -32,7 +32,7 @@ import { ModalBase } from '@/components/ui/ModalBase';
 import { logActivity } from '@/lib/activity-log';
 import { listInvoiceAttachments, uploadInvoiceAttachment, removeInvoiceAttachment, attachmentUrl, type InvoiceAttachmentInfo } from '@/lib/invoice-attachments';
 import { useToast } from '@/components/billing/Toast';
-import { turnOffPaymentLink } from '@/lib/turn-off-payment-link';
+import { turnOffPaymentLink, syncPaymentLink } from '@/lib/turn-off-payment-link';
 import { useWorkspaceOrThrow } from '@/components/billing/WorkspaceProvider';
 
 type Editable = Omit<Invoice, 'line_items'> & { line_items: InvoiceLineItem[] };
@@ -415,10 +415,8 @@ export default function InvoiceDetailPage() {
       setError(error.message);
       return;
     }
-    // Once the invoice is fully paid, deactivate the Stripe Payment Link so
-    // the client can't pay again. Skip on a partial payment — the client
-    // still needs the link to pay the remaining balance. Best-effort.
-    if (fullyPaid) await turnOffPaymentLink(invoice.id, invoice.invoice_number);
+    // Paid in full turns the link off; a part payment swaps it for one that charges what is left.
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     setBusy(null);
     setMarkPaidOpen(false);
     logActivity({
@@ -439,6 +437,7 @@ export default function InvoiceDetailPage() {
           .delete()
           .eq('id', payment.id);
         if (undoErr) return;
+        await syncPaymentLink(invoice.id, invoice.invoice_number);
         logActivity({
           action: 'reopened',
           entity_type: 'invoice',
@@ -473,6 +472,7 @@ export default function InvoiceDetailPage() {
     setBusy(null);
     if (error) { setError(error.message); return; }
     setCreditOpen(false);
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'updated', entity_type: 'invoice', entity_id: invoice.id,
       entity_label: invoice.invoice_number, diff: { credit_added: amount, reason: creditReason.trim() || null },
@@ -485,6 +485,7 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_credits').delete().eq('id', creditId);
     setBusy(null);
     if (error) { setError(error.message); return; }
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'updated', entity_type: 'invoice', entity_id: invoice.id,
       entity_label: invoice.invoice_number, diff: { credit_removed: creditId },
@@ -498,6 +499,7 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_payments').delete().eq('id', paymentId);
     setBusy(null);
     if (error) { setError(error.message); return; }
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'reopened',
       entity_type: 'invoice',
@@ -528,6 +530,7 @@ export default function InvoiceDetailPage() {
       entity_id: invoice.id,
       entity_label: invoice.invoice_number,
     });
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     await load();
   }
 
@@ -758,6 +761,8 @@ export default function InvoiceDetailPage() {
         });
       }
     }
+
+    await syncPaymentLink(draft.id, draft.invoice_number);
 
     setBusy(null);
     setEditing(false);

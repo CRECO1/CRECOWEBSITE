@@ -9,7 +9,7 @@
  */
 
 import type { Invoice } from './invoices';
-import { formatMoney, formatDate } from './invoices';
+import { formatMoney, formatDate, amountToPrint } from './invoices';
 import { cardFeeOn } from './card-fee';
 import { getLogoLightDataUri, LOGO_ASPECT } from './pdf-logo';
 
@@ -220,6 +220,16 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
     y += 6;
   }
 
+  const owed = amountToPrint(invoice);
+  const lessPaid = Number(invoice.total) - owed;
+  if (lessPaid > 0.004) {
+    doc.setTextColor(...MUTED);
+    doc.text('Paid or credited', totalsX, y + 5, { align: 'right' });
+    doc.setTextColor(...CRECO_BLACK);
+    doc.text(`-${formatMoney(lessPaid)}`, colAmt - 2, y + 5, { align: 'right' });
+    y += 6;
+  }
+
   // Heavy total line
   doc.setDrawColor(...CRECO_GOLD);
   doc.setLineWidth(0.5);
@@ -228,9 +238,9 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...CRECO_BLACK);
-  doc.text('TOTAL DUE', totalsX, y + 9, { align: 'right' });
+  doc.text(lessPaid > 0.004 ? 'BALANCE DUE' : 'TOTAL DUE', totalsX, y + 9, { align: 'right' });
   doc.setTextColor(...CRECO_GOLD);
-  doc.text(formatMoney(invoice.total), colAmt - 2, y + 9, { align: 'right' });
+  doc.text(formatMoney(owed), colAmt - 2, y + 9, { align: 'right' });
 
   y += 18;
 
