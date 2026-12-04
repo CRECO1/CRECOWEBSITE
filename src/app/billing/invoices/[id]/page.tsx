@@ -1390,7 +1390,7 @@ export default function InvoiceDetailPage() {
                   <iframe
                     srcDoc={previewHtml}
                     title="Invoice email preview"
-                    sandbox=""
+                    sandbox="allow-popups allow-popups-to-escape-sandbox"
                     className="w-full h-[640px] rounded-lg border border-border bg-background-cream"
                   />
                 </div>

@@ -15,8 +15,9 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = { title: 'Your invoice | CRECO', robots: 'noindex,nofollow' };
 
-export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { token } = await params;
+  const quiet = (await searchParams).preview === '1';
   const claim = verifyInvoiceView(token);
   if (!claim) notFound();
 
@@ -72,7 +73,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
           </table>
         )}
 
-        <InvoiceActions token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0}
+        <InvoiceActions quiet={quiet} token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0}
           cardKey={cardFeeOn() && inv.status !== 'void' ? process.env.STRIPE_PUBLISHABLE_KEY : null} />
 
         {inv.payment_terms && <p style={{ color: '#525252', fontSize: 14 }}>{inv.payment_terms}</p>}
