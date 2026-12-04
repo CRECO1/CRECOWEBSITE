@@ -48,7 +48,7 @@ export function isStripeConfigured(): boolean {
  * Idempotent at the caller layer — if the invoice already has a
  * stripe_payment_link_url set, callers should skip this and reuse it.
  */
-export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
+export async function createInvoicePaymentLink(invoice: Invoice, extraMetadata: Record<string, string> = {}): Promise<{
   id: string;
   url: string;
 }> {
@@ -93,6 +93,7 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
       invoice_id: invoice.id,
       invoice_number: invoice.invoice_number,
       client_email: invoice.client_email,
+      ...extraMetadata,
     },
     after_completion: {
       type: 'hosted_confirmation',
@@ -146,13 +147,26 @@ export async function findStaleInvoiceLinks(invoiceId: string, dueCents: number)
   return stale;
 }
 
-/** Turn off links whose amount changed, telling anyone who clicks an old one where to go. Throws if any refuses. */
-export async function retirePaymentLinks(ids: string[]): Promise<void> {
+const AMOUNT_CHANGED = 'The amount on this invoice has changed. Use "View invoice online" in your invoice email for the current payment link, or call (210) 817-3443.';
+
+/** The invoice's live links that we made (they carry its id). */
+export async function listInvoicePaymentLinks(invoiceId: string): Promise<{ id: string; url: string; metadata: Record<string, string> }[]> {
+  const stripe = getStripe();
+  if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
+  const links: { id: string; url: string; metadata: Record<string, string> }[] = [];
+  for await (const link of stripe.paymentLinks.list({ active: true, limit: 100 })) {
+    if (link.metadata?.invoice_id === invoiceId) links.push({ id: link.id, url: link.url, metadata: link.metadata });
+  }
+  return links;
+}
+
+/** Turn off replaced links, telling anyone who clicks an old one where to go. Throws if any refuses. */
+export async function retirePaymentLinks(ids: string[], message: string = AMOUNT_CHANGED): Promise<void> {
   const stripe = getStripe();
   if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
   const results = await Promise.allSettled(ids.map(id => stripe.paymentLinks.update(id, {
     active: false,
-    inactive_message: 'The amount on this invoice has changed. Use "View invoice online" in your invoice email for the current payment link, or call (210) 817-3443.',
+    inactive_message: message,
   })));
   for (const r of results) if (r.status === 'rejected') throw r.reason;
 }

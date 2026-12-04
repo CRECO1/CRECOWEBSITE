@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/stripe';
 import { alertPayment } from '@/lib/payment-alert';
+import { replaceFailedPaymentLink } from '@/lib/payment-link-sync';
 
 /**
  * POST /api/stripe/webhook
@@ -78,6 +79,11 @@ export async function POST(req: NextRequest) {
     switch (event.type) {
       case 'checkout.session.completed': {
         await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+        break;
+      }
+      // A bank account that never gets verified fails without ever making a charge.
+      case 'checkout.session.async_payment_failed': {
+        await handleUnchargedFailure(event.data.object as Stripe.Checkout.Session);
         break;
       }
       case 'charge.failed':
@@ -252,13 +258,15 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
   if (eventType === 'charge.failed' && charge.payment_method_details?.type !== 'us_bank_account') return;
   // We need the invoice_id from the parent payment intent's metadata
   // (the metadata flows from PaymentLink → Session → PaymentIntent → Charge).
-  let invoiceId = charge.metadata?.invoice_id;
+  let invoiceId: string | undefined = charge.metadata?.invoice_id;
   if (!invoiceId && charge.payment_intent && typeof charge.payment_intent === 'string') {
     const stripe = getStripe();
     if (stripe) {
       try {
         const pi = await stripe.paymentIntents.retrieve(charge.payment_intent);
         invoiceId = pi.metadata?.invoice_id;
+        // Links made before the id was copied onto the charge still carry it on their checkout session.
+        if (!invoiceId) invoiceId = (await stripe.checkout.sessions.list({ payment_intent: charge.payment_intent, limit: 1 })).data[0]?.metadata?.invoice_id;
       } catch (err) {
         console.warn('Could not load PI for charge issue:', err);
       }
@@ -266,11 +274,29 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
   }
   const what = eventType === 'charge.failed' ? 'Bank payment FAILED' : eventType === 'charge.refunded' ? 'Payment refunded' : 'Payment DISPUTED';
   if (!invoiceId) {
-    // Links made before invoice ids were copied onto the charge: we cannot match it, so a person must.
+    // Nothing ties it to an invoice, so a person must.
     await alertPayment(`${what}: ${usd(charge.amount / 100)}`, [`Stripe charge ${charge.id} could not be matched to an invoice. Check Stripe and update the invoice by hand.`]);
     return;
   }
 
+  const paymentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.id;
+  await reverseStripePayment(invoiceId, eventType, `Charge: ${charge.id}`, `${what}: ${usd(charge.amount / 100)}`,
+    eventType === 'charge.failed' ? paymentId : null);
+}
+
+async function handleUnchargedFailure(session: Stripe.Checkout.Session) {
+  const stripe = getStripe();
+  const invoiceId = session.metadata?.invoice_id;
+  const paymentId = typeof session.payment_intent === 'string' ? session.payment_intent : null;
+  if (!stripe || !invoiceId || !paymentId) return;
+  // With a charge, charge.failed deals with it.
+  if ((await stripe.paymentIntents.retrieve(paymentId)).latest_charge) return;
+  await reverseStripePayment(invoiceId, 'checkout.session.async_payment_failed', `Payment: ${paymentId}`,
+    `Bank payment FAILED: ${usd((session.amount_total ?? 0) / 100)}`, paymentId);
+}
+
+/** Take the Stripe payment back off the invoice, tell the team and, for a failure, make a link they can retry with. */
+async function reverseStripePayment(invoiceId: string, eventType: string, reference: string, subject: string, failedPaymentId: string | null) {
   // Read existing notes before reverting so we can append a status note
   // (rather than clobber prior admin context).
   const supabase = svcSupabase();
@@ -292,11 +318,23 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
     .select('internal_notes')
     .eq('id', invoiceId)
     .single();
-  const note = `[${new Date().toISOString().slice(0, 10)}] Stripe reported ${eventType} — Stripe payment reversed in the ledger. Charge: ${charge.id}.`;
+  const note = `[${new Date().toISOString().slice(0, 10)}] Stripe reported ${eventType} — Stripe payment reversed in the ledger. ${reference}.`;
   const internal_notes = row?.internal_notes ? `${row.internal_notes}\n${note}` : note;
   await supabase
     .from('invoices')
     .update({ internal_notes })
     .eq('id', invoiceId);
-  await alertPayment(`${what}: ${usd(charge.amount / 100)}`, ['The Stripe payment was removed from the invoice in your billing records. Check the invoice and Stripe.', `Charge: ${charge.id}`], invoiceId);
+  // The link they used takes one payment only. A failure here must not make Stripe resend the event.
+  const linkLines: string[] = [];
+  if (failedPaymentId) {
+    try {
+      if (await replaceFailedPaymentLink(supabase, invoiceId, failedPaymentId)) {
+        linkLines.push('The invoice has a new payment link so they can try again. "Pay online" in the email they already have will not work, so resend the invoice.');
+      }
+    } catch (err) {
+      console.error('[stripe webhook] new payment link failed:', err);
+      linkLines.push('A new payment link could NOT be made, and the one they used takes no second payment. Create one from the invoice.');
+    }
+  }
+  await alertPayment(subject, ['The Stripe payment was removed from the invoice in your billing records. Check the invoice and Stripe.', ...linkLines, reference], invoiceId);
 }

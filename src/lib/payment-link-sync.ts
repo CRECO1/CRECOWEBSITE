@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { balanceDue, type Invoice } from './invoices';
-import { createInvoicePaymentLink, deactivateInvoicePaymentLinks, findStaleInvoiceLinks, isStripeConfigured, retirePaymentLinks } from './stripe';
+import { createInvoicePaymentLink, deactivateInvoicePaymentLinks, findStaleInvoiceLinks, isStripeConfigured, listInvoicePaymentLinks, retirePaymentLinks } from './stripe';
 
 export type LinkSync = 'none' | 'unchanged' | 'replaced' | 'turned_off';
 
@@ -48,4 +48,34 @@ export async function syncInvoicePaymentLink(db: SupabaseClient, invoiceId: stri
     throw err;
   }
   return { result: 'replaced', sent };
+}
+
+/**
+ * After a bank payment fails. The link it used accepts one payment only, so make a fresh one for what is owed and
+ * turn off the invoice's other links. Repeating it for the same payment does nothing. Returns false when no link
+ * was needed.
+ */
+export async function replaceFailedPaymentLink(db: SupabaseClient, invoiceId: string, failedPaymentId: string): Promise<boolean> {
+  const { data: invoice, error } = await db.from('invoices').select('*').eq('id', invoiceId).single();
+  if (error || !invoice) throw new Error(error?.message ?? 'Invoice not found');
+  if (invoice.status === 'paid' || invoice.status === 'void' || invoice.deleted_at || Math.round(balanceDue(invoice as Invoice) * 100) < 50) return false;
+  const old = await listInvoicePaymentLinks(invoiceId);
+  if (old.some(l => l.metadata.replaces_payment === failedPaymentId)) return false;
+
+  const setUrl = async (url: string | null) => {
+    const { error: e } = await db.from('invoices').update({ stripe_payment_link_url: url }).eq('id', invoiceId);
+    if (e) throw new Error(`Could not save the payment link: ${e.message}`);
+  };
+  let url: string;
+  try {
+    ({ url } = await createInvoicePaymentLink(invoice as Invoice, { replaces_payment: failedPaymentId }));
+  } catch (err) {
+    await setUrl(null); // the used link is no good to anyone; clearing it brings back the "Generate" button
+    throw err;
+  }
+  await setUrl(url);
+  // The used link cannot take money again, so a refusal here does not undo the new one.
+  await retirePaymentLinks(old.map(l => l.id), 'The last bank payment on this invoice did not go through. To try again, use "View invoice online" in your invoice email, or call (210) 817-3443.')
+    .catch(err => console.warn('Could not turn off the used payment link:', err));
+  return true;
 }
