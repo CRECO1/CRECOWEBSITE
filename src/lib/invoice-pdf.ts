@@ -256,6 +256,11 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
   payLines.push('Mail check to: 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015');
   payLines.push('Make checks payable to: CRECO - Commercial Real Estate Company');
   doc.text(payLines, margin + 4, y + 13);
+  // doc.text only draws the address; this makes the "Pay online" line clickable.
+  const payUrl = invoice.stripe_payment_link_url;
+  if (payUrl && payLines[0].includes(payUrl)) {
+    doc.link(margin + 4, y + 10, doc.getTextWidth(payLines[0]), 4, { url: payUrl });
+  }
 
   y += 28;
 
