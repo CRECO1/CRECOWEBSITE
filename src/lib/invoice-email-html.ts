@@ -99,11 +99,14 @@ export function buildInvoiceEmailPreview({
   subject,
   message,
   fromEmail = 'CRECO <noreply@crecotx.com>',
+  extraAttachments = [],
 }: {
   invoice: Invoice;
   subject: string;
   message: string;
   fromEmail?: string;
+  /** File names sent with the invoice PDF (W-9, per-invoice PDFs). */
+  extraAttachments?: string[];
 }): string {
   // Preview shows the button exactly as it will appear (the link itself is signed per recipient at send time).
   const bodyHtml = buildInvoiceEmailHtml({ invoice, message, viewUrl: 'https://www.crecotx.com/inv/preview' });
@@ -137,7 +140,7 @@ export function buildInvoiceEmailPreview({
         <div><strong>From</strong> ${safeFrom}</div>
         <div><strong>To</strong> ${safeTo}</div>${ccRow}
         <div><strong>Subject</strong> <span style="color:#1A1A1A;font-weight:600">${safeSubject}</span></div>
-        <div style="margin-top:6px"><strong>Attached</strong> <span class="attachment-chip">📎 ${safePdf}</span></div>
+        <div style="margin-top:6px"><strong>Attached</strong> <span class="attachment-chip">📎 ${safePdf}</span>${extraAttachments.map(n => ` <span class="attachment-chip">📎 ${escapeHtml(n)}</span>`).join('')}</div>
       </div>
       <div class="preview-body">
         ${bodyHtml}

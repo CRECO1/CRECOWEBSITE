@@ -811,12 +811,19 @@ export default function InvoiceDetailPage() {
   //   2. Global template substituted against this invoice
   //
   // Then render that into the preview iframe via buildInvoiceEmailPreview.
+  // The workspace W-9 goes out with every invoice, so the preview lists it too.
+  const [previewW9, setPreviewW9] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from('invoice_settings').select('w9_storage_path, w9_filename').eq('workspace_id', workspace.id).maybeSingle()
+      .then(({ data }) => setPreviewW9(data?.w9_storage_path ? (data.w9_filename || 'W-9.pdf') : null));
+  }, [workspace.id]);
+
   const previewHtml = useMemo(() => {
     if (!view) return '';
     const subject = view.email_subject || substituteTemplate(emailTemplate.default_subject, view);
     const message = view.email_message || substituteTemplate(emailTemplate.default_message, view);
-    return buildInvoiceEmailPreview({ invoice: view, subject, message });
-  }, [view, emailTemplate]);
+    return buildInvoiceEmailPreview({ invoice: view, subject, message, extraAttachments: previewW9 ? [previewW9] : [] });
+  }, [view, emailTemplate, previewW9]);
 
   if (!invoice && !error) {
     return <div className="min-h-screen bg-background-cream flex items-center justify-center text-foreground-muted">Loading…</div>;
