@@ -251,7 +251,7 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
   if (invoice.stripe_payment_link_url) {
     // with the card fee on, the stored link takes bank payments only
     if (cardFeeOn()) payLines.push(emailed ? 'Pay online: use "View invoice online" in your invoice email' : 'Pay online by bank: ' + invoice.stripe_payment_link_url);
-    else payLines.push('Pay online (card or ACH): ' + invoice.stripe_payment_link_url);
+    else payLines.push('Pay online (bank transfer): ' + invoice.stripe_payment_link_url);
   }
   payLines.push('Mail check to: 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015');
   payLines.push('Make checks payable to: CRECO - Commercial Real Estate Company');

@@ -16,7 +16,6 @@
 
 import Stripe from 'stripe';
 import type { Invoice } from './invoices';
-import { cardFeeOn } from './card-fee';
 
 /** Lazy-construct the client. Returns null if the key isn't configured. */
 let _client: Stripe | null | undefined;
@@ -42,8 +41,8 @@ export function isStripeConfigured(): boolean {
 }
 
 /**
- * Create a Stripe Payment Link for an invoice. The customer can pay by card
- * or ACH Direct Debit (us_bank_account). Metadata.invoice_id is set so the
+ * Create a Stripe Payment Link for an invoice. The customer pays by
+ * ACH Direct Debit (us_bank_account). Metadata.invoice_id is set so the
  * webhook can resolve the Stripe checkout event back to our invoice row.
  *
  * Idempotent at the caller layer — if the invoice already has a
@@ -84,10 +83,9 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
     ],
     // 'us_bank_account' enables ACH Direct Debit (requires the merchant to
     // have ACH activated in their Stripe Dashboard — which the user does).
-    // 'card' covers cards. Stripe handles Plaid + microdeposit verification
-    // on the hosted page.
-    // With the card fee on, the link is bank only: cards pay on the invoice page, where the card type is checked.
-    payment_method_types: cardFeeOn() ? ['us_bank_account'] : ['card', 'us_bank_account'],
+    // Stripe handles Plaid + microdeposit verification on the hosted page.
+    // Links never take cards (CRECO would absorb the fee). With the card fee on, cards pay on the invoice page.
+    payment_method_types: ['us_bank_account'],
     // Metadata flows: Payment Link → Checkout Session, so the webhook sees
     // invoice_id when checkout.session.completed fires.
     metadata: {

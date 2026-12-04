@@ -1076,11 +1076,11 @@ export default function InvoiceDetailPage() {
                     <a href={view.stripe_payment_link_url} target="_blank" rel="noopener noreferrer" className="block text-body-sm text-gold-dark hover:underline break-all">
                       {view.stripe_payment_link_url}
                     </a>
-                    <p className="text-caption text-foreground-muted">Card + ACH enabled. Stripe will auto-mark this invoice paid when the customer checks out.</p>
+                    <p className="text-caption text-foreground-muted">Bank transfer (ACH) only. Stripe will auto-mark this invoice paid when the customer checks out.</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-caption text-foreground-muted">No payment link yet. Generate one for card + ACH checkout, or paste a manually-created Stripe link via Edit.</p>
+                    <p className="text-caption text-foreground-muted">No payment link yet. Generate one for bank (ACH) checkout, or paste a manually-created Stripe link via Edit.</p>
                     <button
                       type="button"
                       onClick={generatePaymentLink}
