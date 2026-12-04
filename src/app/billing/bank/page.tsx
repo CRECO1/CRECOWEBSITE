@@ -571,6 +571,7 @@ function ReviewModal({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Apply failed');
+      if (json.link_still_on) window.alert('The deposit was applied, but the payment link could not be turned off. It can still take money: turn it off in Stripe.');
       onComplete();
     } catch (err) {
       setError((err as Error).message);

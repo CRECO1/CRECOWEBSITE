@@ -32,6 +32,7 @@ import { ModalBase } from '@/components/ui/ModalBase';
 import { logActivity } from '@/lib/activity-log';
 import { listInvoiceAttachments, uploadInvoiceAttachment, removeInvoiceAttachment, attachmentUrl, type InvoiceAttachmentInfo } from '@/lib/invoice-attachments';
 import { useToast } from '@/components/billing/Toast';
+import { turnOffPaymentLink } from '@/lib/turn-off-payment-link';
 import { useWorkspaceOrThrow } from '@/components/billing/WorkspaceProvider';
 
 type Editable = Omit<Invoice, 'line_items'> & { line_items: InvoiceLineItem[] };
@@ -417,10 +418,7 @@ export default function InvoiceDetailPage() {
     // Once the invoice is fully paid, deactivate the Stripe Payment Link so
     // the client can't pay again. Skip on a partial payment — the client
     // still needs the link to pay the remaining balance. Best-effort.
-    if (fullyPaid && invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    if (fullyPaid) await turnOffPaymentLink(invoice.id, invoice.invoice_number);
     setBusy(null);
     setMarkPaidOpen(false);
     logActivity({
@@ -599,10 +597,7 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoices').update({ status: 'void' }).eq('id', invoice.id);
     if (error) { setBusy(null); setError(error.message); return; }
     // Kill the Stripe link so no one pays a void invoice
-    if (invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    await turnOffPaymentLink(invoice.id, invoice.invoice_number);
     setBusy(null);
     logActivity({
       action: 'voided',
@@ -644,10 +639,7 @@ export default function InvoiceDetailPage() {
     setBusy('delete');
     // Deactivate the Stripe link BEFORE soft-deleting the row — once
     // it's in trash we still don't want anyone hitting the pay URL.
-    if (invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    await turnOffPaymentLink(invoice.id, invoice.invoice_number);
     const { error } = await supabase
       .from('invoices')
       .update({ deleted_at: new Date().toISOString() })

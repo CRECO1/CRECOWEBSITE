@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWorkspaceAdmin } from '@/lib/api-auth';
 import { clampString, MAX_LEN } from '@/lib/sanitize';
-import { deactivatePaymentLink, isStripeConfigured } from '@/lib/stripe';
+import { deactivateInvoicePaymentLinks, isStripeConfigured } from '@/lib/stripe';
 
 /**
  * PATCH /api/plaid/transactions/[id]
@@ -125,7 +125,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
    * Side effects (in order):
    *   1. UPDATE invoices SET status='paid' ...
    *   2. UPDATE bank_transactions SET status='reconciled', reconciled_invoice_id
-   *   3. Deactivate the Stripe Payment Link if any (best-effort)
+   *   3. If that paid it in full, turn off its Stripe Payment Link(s) (best-effort)
    *
    * The invoice's paid_amount uses the txn's absolute amount (which may
    * exceed the invoice total if the deposit covers fees) and paid_at uses
@@ -202,28 +202,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: tErr.message }, { status: 500 });
     }
 
-    // 3. Deactivate Stripe payment link inline. The previous version did a
-    //    server-to-server fetch to /api/invoices/[id]/deactivate-payment-link
-    //    which silently returned 401 because the operator's session cookies
-    //    don't propagate on internal fetches — net effect: invoice was
-    //    marked paid but the Stripe link stayed live, exposing a
-    //    double-payment risk. Calling the lib directly bypasses the broken
-    //    self-auth path. Failures stay non-fatal but now surface in logs.
-    if (inv.stripe_payment_link_url) {
+    // 3. Paid in full: turn off the payment link(s). A part payment keeps the link. Called directly rather than
+    //    through our own route, which would not receive the operator's session.
+    let linkStillOn = false;
+    const { data: after } = await supabase.from('invoices').select('status').eq('id', invoiceId).single();
+    if (after?.status === 'paid' && (inv.stripe_payment_link_url || isStripeConfigured())) {
       try {
-        if (isStripeConfigured()) {
-          await deactivatePaymentLink(inv.stripe_payment_link_url);
+        await deactivateInvoicePaymentLinks(invoiceId, inv.stripe_payment_link_url);
+        if (inv.stripe_payment_link_url) {
+          await supabase.from('invoices').update({ stripe_payment_link_url: null }).eq('id', invoiceId);
         }
-        await supabase
-          .from('invoices')
-          .update({ stripe_payment_link_url: null })
-          .eq('id', invoiceId);
       } catch (err) {
+        linkStillOn = true;
         console.warn('[apply_to_invoice] Stripe link deactivation failed (continuing):', err);
       }
     }
 
-    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount });
+    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount, link_still_on: linkStillOn });
   }
 
   if (action === 'reconcile') {

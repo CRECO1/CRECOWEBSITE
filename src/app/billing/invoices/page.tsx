@@ -27,6 +27,7 @@ import {
 import { ModalBase } from '@/components/ui/ModalBase';
 import { useToast } from '@/components/billing/Toast';
 import { logActivity } from '@/lib/activity-log';
+import { turnOffPaymentLink } from '@/lib/turn-off-payment-link';
 import {
   addSavedView, readSavedViews, removeSavedView, type SavedView,
 } from '@/lib/saved-views';
@@ -279,10 +280,7 @@ export default function InvoicesListPage() {
         .eq('id', inv.id);
       if (e) { failed++; continue; }
       updated++;
-      if (inv.stripe_payment_link_url) {
-        fetch(`/api/invoices/${inv.id}/deactivate-payment-link`, { method: 'POST' })
-          .catch(err => console.warn('Payment link deactivation failed:', err));
-      }
+      void turnOffPaymentLink(inv.id, inv.invoice_number);
     }
     // Refresh the list
     const reloadQ = supabase

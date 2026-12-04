@@ -109,24 +109,25 @@ export async function createInvoicePaymentLink(invoice: Invoice): Promise<{
 }
 
 /**
- * Deactivate a Stripe Payment Link. Called when an invoice is voided or
- * deleted so the link can't be used to pay a cancelled invoice.
+ * Turn off every live Payment Link for an invoice, and report how many there were.
  *
- * Best-effort: Stripe rejects deactivation of already-completed links, and
- * we don't surface that as an error — the invoice was paid, the link
- * shouldn't have been live anyway.
+ * Stripe takes only the plink_ id, which is not part of the buy.stripe.com address we store, so the live links are
+ * listed and matched on metadata.invoice_id (set on every link we create, including a spare no longer stored on the
+ * invoice). A link made by hand has no invoice_id and is matched on its address. Another invoice's link is never
+ * touched.
+ *
+ * Throws if Stripe refuses, so the caller can say so instead of hiding a link that still takes money.
  */
-export async function deactivatePaymentLink(linkIdOrUrl: string): Promise<void> {
+export async function deactivateInvoicePaymentLinks(invoiceId: string, storedUrl: string | null): Promise<number> {
   const stripe = getStripe();
-  if (!stripe) return;
-  // Accept either the plink_ ID or the buy.stripe.com URL
-  const id = linkIdOrUrl.startsWith('plink_')
-    ? linkIdOrUrl
-    : (linkIdOrUrl.match(/\/([a-zA-Z0-9_]+)$/)?.[1] ?? null);
-  if (!id) return;
-  try {
-    await stripe.paymentLinks.update(id, { active: false });
-  } catch {
-    // Already deactivated or never existed — fine
+  if (!stripe) throw new Error('Stripe is not configured (set STRIPE_SECRET_KEY)');
+  const ids: string[] = [];
+  for await (const link of stripe.paymentLinks.list({ active: true, limit: 100 })) {
+    const owner = link.metadata?.invoice_id;
+    if (owner ? owner === invoiceId : link.url === storedUrl) ids.push(link.id);
   }
+  // Try them all before reporting a failure.
+  const results = await Promise.allSettled(ids.map(id => stripe.paymentLinks.update(id, { active: false })));
+  for (const r of results) if (r.status === 'rejected') throw r.reason;
+  return ids.length;
 }
