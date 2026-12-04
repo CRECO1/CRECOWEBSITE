@@ -126,6 +126,8 @@ export function buildInvoiceEmailPreview({
       .preview-header { background: white; padding: 14px 18px; border: 1px solid #E8E5E0; border-radius: 8px 8px 0 0; font-size: 12.5px; line-height: 1.5; }
       .preview-header strong { color: #525252; display: inline-block; width: 70px; }
       .preview-body { background: white; padding: 24px 24px 32px; border: 1px solid #E8E5E0; border-top: 0; border-radius: 0 0 8px 8px; }
+      /* Preview only: a click would load the target inside this sandboxed frame and leave it blank. */
+      a { pointer-events: none; cursor: default; }
       .attachment-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: #FAFAF8; border: 1px solid #E8E5E0; border-radius: 999px; font-size: 11px; color: #525252; }
     </style>
   </head>
