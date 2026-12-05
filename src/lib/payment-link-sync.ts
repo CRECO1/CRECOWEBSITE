@@ -79,3 +79,23 @@ export async function replaceFailedPaymentLink(db: SupabaseClient, invoiceId: st
     .catch(err => console.warn('Could not turn off the used payment link:', err));
   return true;
 }
+
+/**
+ * Call after an invoice comes back to owing money: reopened, restored from trash, or a payment or credit taken off.
+ * Like syncInvoicePaymentLink, and if the invoice is then left without a link it gets one, so the email, PDF and
+ * online page offer "Pay online" again. A draft gets its link when it is sent.
+ */
+export async function restoreInvoicePaymentLink(db: SupabaseClient, invoiceId: string): Promise<{ result: LinkSync | 'created'; sent: boolean }> {
+  const synced = await syncInvoicePaymentLink(db, invoiceId);
+  if (!isStripeConfigured()) return synced;
+  const { data: invoice, error } = await db.from('invoices').select('*').eq('id', invoiceId).single();
+  if (error || !invoice) throw new Error(error?.message ?? 'Invoice not found');
+  if (invoice.stripe_payment_link_url || invoice.deleted_at || ['draft', 'paid', 'void'].includes(invoice.status)) return synced;
+  if (Math.round(balanceDue(invoice as Invoice) * 100) < 50) return synced;
+
+  // Wrong amounts were turned off just above, so a link still on can be used again.
+  const url = (await listInvoicePaymentLinks(invoiceId))[0]?.url ?? (await createInvoicePaymentLink(invoice as Invoice)).url;
+  const { error: saveErr } = await db.from('invoices').update({ stripe_payment_link_url: url }).eq('id', invoiceId);
+  if (saveErr) throw new Error(`Could not save the payment link: ${saveErr.message}`);
+  return { result: 'created', sent: synced.sent };
+}

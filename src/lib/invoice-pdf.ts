@@ -220,8 +220,9 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
     y += 6;
   }
 
-  const owed = amountToPrint(invoice);
-  const lessPaid = Number(invoice.total) - owed;
+  const voided = invoice.status === 'void';
+  const owed = voided ? 0 : amountToPrint(invoice);
+  const lessPaid = voided ? 0 : Number(invoice.total) - owed;
   if (lessPaid > 0.004) {
     doc.setTextColor(...MUTED);
     doc.text('Paid or credited', totalsX, y + 5, { align: 'right' });
@@ -238,7 +239,7 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...CRECO_BLACK);
-  doc.text(lessPaid > 0.004 ? 'BALANCE DUE' : 'TOTAL DUE', totalsX, y + 9, { align: 'right' });
+  doc.text(voided ? 'VOID' : lessPaid > 0.004 ? 'BALANCE DUE' : 'TOTAL DUE', totalsX, y + 9, { align: 'right' });
   doc.setTextColor(...CRECO_GOLD);
   doc.text(formatMoney(owed), colAmt - 2, y + 9, { align: 'right' });
 
@@ -258,16 +259,20 @@ export async function renderInvoicePdf(invoice: Invoice, emailed = false): Promi
   doc.setTextColor(...CRECO_BLACK);
 
   const payLines: string[] = [];
-  if (invoice.stripe_payment_link_url) {
+  const payUrl = voided ? null : invoice.stripe_payment_link_url;
+  if (voided) {
+    payLines.push('This invoice is void. Please do not send payment.');
+  } else if (invoice.stripe_payment_link_url) {
     // with the card fee on, the stored link takes bank payments only
     if (cardFeeOn()) payLines.push(emailed ? 'Pay online: use "View invoice online" in your invoice email' : 'Pay online by bank: ' + invoice.stripe_payment_link_url);
     else payLines.push('Pay online (bank transfer): ' + invoice.stripe_payment_link_url);
   }
-  payLines.push('Mail check to: 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015');
-  payLines.push('Make checks payable to: CRECO - Commercial Real Estate Company');
+  if (!voided) {
+    payLines.push('Mail check to: 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015');
+    payLines.push('Make checks payable to: CRECO - Commercial Real Estate Company');
+  }
   doc.text(payLines, margin + 4, y + 13);
   // doc.text only draws the address; this makes the "Pay online" line clickable.
-  const payUrl = invoice.stripe_payment_link_url;
   if (payUrl && payLines[0].includes(payUrl)) {
     doc.link(margin + 4, y + 10, doc.getTextWidth(payLines[0]), 4, { url: payUrl });
   }

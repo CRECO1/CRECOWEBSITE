@@ -32,7 +32,8 @@ import { ModalBase } from '@/components/ui/ModalBase';
 import { logActivity } from '@/lib/activity-log';
 import { listInvoiceAttachments, uploadInvoiceAttachment, removeInvoiceAttachment, attachmentUrl, type InvoiceAttachmentInfo } from '@/lib/invoice-attachments';
 import { useToast } from '@/components/billing/Toast';
-import { turnOffPaymentLink, syncPaymentLink } from '@/lib/turn-off-payment-link';
+import { turnOffPaymentLink, syncPaymentLink, restorePaymentLink } from '@/lib/turn-off-payment-link';
+import { backToDraftIfNeverSent } from '@/lib/invoice-draft';
 import { useWorkspaceOrThrow } from '@/components/billing/WorkspaceProvider';
 
 type Editable = Omit<Invoice, 'line_items'> & { line_items: InvoiceLineItem[] };
@@ -355,10 +356,11 @@ export default function InvoiceDetailPage() {
     }
   }
 
+  /** Back to the saved template, not to this invoice's own wording or the built-in text. */
   function resetCompose() {
     if (!invoice) return;
-    setComposeSubject(substituteTemplate(FALLBACK_TEMPLATE.default_subject, invoice));
-    setComposeMessage(substituteTemplate(FALLBACK_TEMPLATE.default_message, invoice));
+    setComposeSubject(substituteTemplate(emailTemplate.default_subject, invoice));
+    setComposeMessage(substituteTemplate(emailTemplate.default_message, invoice));
   }
 
   /**
@@ -397,6 +399,12 @@ export default function InvoiceDetailPage() {
     // derives the invoice's paid_amount + status — 'partial' when this
     // payment doesn't cover the full balance, 'paid' when it does. paidDate
     // is the cash-basis date the operator chose.
+    // The ledger never reclassifies a draft, so recording money on one takes it out of draft first.
+    const wasDraft = invoice.status === 'draft';
+    if (wasDraft) {
+      const { error: draftErr } = await supabase.from('invoices').update({ status: 'sent' }).eq('id', invoice.id);
+      if (draftErr) { setBusy(null); setError(draftErr.message); return; }
+    }
     const { data: payment, error } = await supabase
       .from('invoice_payments')
       .insert({
@@ -411,6 +419,7 @@ export default function InvoiceDetailPage() {
       .select('id')
       .single();
     if (error) {
+      if (wasDraft) await backToDraftIfNeverSent(invoice.id);
       setBusy(null);
       setError(error.message);
       return;
@@ -437,7 +446,8 @@ export default function InvoiceDetailPage() {
           .delete()
           .eq('id', payment.id);
         if (undoErr) return;
-        await syncPaymentLink(invoice.id, invoice.invoice_number);
+        await backToDraftIfNeverSent(invoice.id);
+        await restorePaymentLink(invoice.id, invoice.invoice_number);
         logActivity({
           action: 'reopened',
           entity_type: 'invoice',
@@ -485,7 +495,8 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_credits').delete().eq('id', creditId);
     setBusy(null);
     if (error) { setError(error.message); return; }
-    await syncPaymentLink(invoice.id, invoice.invoice_number);
+    await backToDraftIfNeverSent(invoice.id);
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'updated', entity_type: 'invoice', entity_id: invoice.id,
       entity_label: invoice.invoice_number, diff: { credit_removed: creditId },
@@ -499,7 +510,8 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_payments').delete().eq('id', paymentId);
     setBusy(null);
     if (error) { setError(error.message); return; }
-    await syncPaymentLink(invoice.id, invoice.invoice_number);
+    await backToDraftIfNeverSent(invoice.id);
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'reopened',
       entity_type: 'invoice',
@@ -515,22 +527,48 @@ export default function InvoiceDetailPage() {
     setBusy('reopen');
     // Remove all payments; the recalc trigger reverts the invoice to 'sent'
     // (effectiveStatus() re-derives 'overdue' on read) and clears paid fields.
-    const { error } = await supabase
+    const { data: removed, error } = await supabase
       .from('invoice_payments')
       .delete()
-      .eq('invoice_id', invoice.id);
-    setBusy(null);
+      .eq('invoice_id', invoice.id)
+      .select('id');
     if (error) {
+      setBusy(null);
       setError(error.message);
       return;
     }
+    // An invoice marked paid from the list used to get no payment row, so removing none recalculates nothing.
+    if (!removed?.length && Number(invoice.credited_amount ?? 0) < Number(invoice.total)) {
+      const { error: e } = await supabase.from('invoices')
+        .update({ status: 'sent', paid_amount: null, paid_at: null, paid_method: null })
+        .eq('id', invoice.id);
+      if (e) { setBusy(null); setError(e.message); return; }
+    }
+    await backToDraftIfNeverSent(invoice.id);
     logActivity({
       action: 'reopened',
       entity_type: 'invoice',
       entity_id: invoice.id,
       entity_label: invoice.invoice_number,
     });
-    await syncPaymentLink(invoice.id, invoice.invoice_number);
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
+    setBusy(null);
+    await load();
+  }
+
+  /** A void invoice keeps its payments and credits, so its status comes back from them. */
+  async function reopenVoid() {
+    if (!invoice) return;
+    setBusy('reopen');
+    const settled = [...payments, ...credits].reduce((sum, row) => sum + Number(row.amount), 0);
+    const back = settled > 0
+      ? (settled >= Number(invoice.total) - 0.005 ? 'paid' : 'partial')
+      : (invoice.sent_at ? 'sent' : 'draft');
+    const { error } = await supabase.from('invoices').update({ status: back }).eq('id', invoice.id);
+    if (error) { setBusy(null); setError(error.message); return; }
+    logActivity({ action: 'reopened', entity_type: 'invoice', entity_id: invoice.id, entity_label: invoice.invoice_number, diff: { from: 'void' } });
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
+    setBusy(null);
     await load();
   }
 
@@ -624,6 +662,7 @@ export default function InvoiceDetailPage() {
           entity_label: invoice.invoice_number,
           diff: { via: 'undo' },
         });
+        await restorePaymentLink(invoice.id, invoice.invoice_number);
         await load();
       },
     });
@@ -897,8 +936,8 @@ export default function InvoiceDetailPage() {
                     </button>
                   </>
                 )}
-                {status === 'paid' && (
-                  <button type="button" onClick={reopenInvoice} disabled={busy === 'reopen'} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-4 py-2 text-body-sm text-foreground-muted hover:text-primary disabled:opacity-60">
+                {(status === 'paid' || (status === 'void' && !invoice.deleted_at)) && (
+                  <button type="button" onClick={status === 'void' ? reopenVoid : reopenInvoice} disabled={busy === 'reopen'} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-4 py-2 text-body-sm text-foreground-muted hover:text-primary disabled:opacity-60">
                     <RotateCw className="h-4 w-4" /> Reopen
                   </button>
                 )}
@@ -916,8 +955,9 @@ export default function InvoiceDetailPage() {
                         .from('invoices')
                         .update({ deleted_at: null })
                         .eq('id', invoice.id);
+                      if (e) { setBusy(null); setError(e.message); return; }
+                      await restorePaymentLink(invoice.id, invoice.invoice_number);
                       setBusy(null);
-                      if (e) { setError(e.message); return; }
                       logActivity({
                         action: 'restored',
                         entity_type: 'invoice',
