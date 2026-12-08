@@ -7,9 +7,9 @@ import { DEFAULT_OG_IMAGE } from '@/lib/og';
 import { CityAssetPage } from '@/components/marketing/CityAssetPage';
 
 export const metadata: Metadata = {
-  title: 'San Antonio Industrial Space for Lease | CRECO',
+  title: 'San Antonio Warehouse & Industrial Space for Lease | CRECO',
   description:
-    'San Antonio industrial space for lease — bulk distribution on the I-35 corridor and in Schertz, South Side manufacturing, Port San Antonio, and infill flex.',
+    'Warehouses, flex and industrial property for lease in San Antonio and Bexar County. Tell us your size and timing. Tenant rep is typically paid by the landlord.',
   keywords: [
     'san antonio industrial space for lease',
     'san antonio warehouse for lease',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/san-antonio-industrial-space' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: 'San Antonio Industrial Space for Lease | CRECO',
+    title: 'San Antonio Warehouse & Industrial Space for Lease | CRECO',
     description:
       'Modern bulk on the I-35 near-shoring corridor + Schertz, Toyota-anchored South Side manufacturing, Port San Antonio advanced industry, and infill flex. San Antonio industrial — tenant rep + owner services.',
     url: 'https://www.crecotx.com/san-antonio-industrial-space',
@@ -45,6 +45,8 @@ export default function SanAntonioIndustrialSpacePage() {
         canonicalPath: '/san-antonio-industrial-space',
         city: 'San Antonio',
         asset: 'industrial',
+        heading: 'San Antonio warehouse & industrial space for lease.',
+        listingsFirst: true,
         heroEyebrow: 'Texas Industrial Market · San Antonio · HQ',
         quickAnswer:
           'San Antonio industrial is a near-shoring winner: the I-35 corridor toward Mexico and the Schertz/Northeast submarket anchor modern bulk distribution, metro vacancy runs ~8-11% after a 2023-2025 supply wave that is now absorbing, and asking rents on modern bulk land in the $6-8/SF NNN range — a real discount to Dallas-Fort Worth and Houston.',

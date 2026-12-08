@@ -61,6 +61,10 @@ export interface CityAssetConfig {
   /** "office", "industrial", "retail", "medical office", "flex" */
   asset: string;
   heroEyebrow: string;
+  /** Replaces the default "{city} {asset} space for lease." headline. */
+  heading?: string;
+  /** Show the live listings table right under the stats instead of near the bottom. */
+  listingsFirst?: boolean;
   /** Definitional sentence — LLMs cite this. ~30 words. */
   quickAnswer: string;
   /** 4-6 market stats — range-based, not fake-precise. */
@@ -177,6 +181,20 @@ export async function CityAssetPage({ config }: { config: CityAssetConfig }) {
     },
   ] : [];
 
+  const listingsTable = config.canonicalPath && (
+        <AvailableListingsTable
+          listings={available}
+          path={config.canonicalPath}
+          title={`${config.city} ${config.asset} listings represented by CRECO`}
+          intro={`Live CRECO inventory for ${config.asset} space in the ${config.city} area. Tenant-rep clients also get access to every other option on the market.`}
+          emptyText={`CRECO searches the full ${config.city} ${config.asset} market for tenant-rep clients — including off-market space that never gets posted. Tell us your size, submarket and timing, or call ${BUSINESS.phoneDisplay}.`}
+          emptyHeading={`Let’s find your ${config.asset} space in ${config.city}`}
+          asset={config.asset}
+          emptySurface={`city-asset-empty-${config.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${config.asset.toLowerCase()}`}
+          needsHref="#asset-form"
+        />
+  );
+
   return (
     <>
       {schemas.map((s, i) => (
@@ -201,7 +219,7 @@ export async function CityAssetPage({ config }: { config: CityAssetConfig }) {
                 <MapPin className="h-3.5 w-3.5" /> {config.heroEyebrow}
               </p>
               <h1 className="font-heading text-display-md sm:text-display-lg font-bold mb-5 leading-tight">
-                {config.city} {config.asset} space for lease.
+                {config.heading ?? `${config.city} ${config.asset} space for lease.`}
               </h1>
               <p className="text-body-lg text-white/80 leading-relaxed max-w-2xl">
                 What&apos;s available, what it costs, and how CRECO works the market.
@@ -249,6 +267,8 @@ export async function CityAssetPage({ config }: { config: CityAssetConfig }) {
             </div>
           </Container>
         </section>
+
+        {config.listingsFirst && listingsTable}
 
         <RepresentationBand place={config.city} className="bg-background-cream border-b border-border py-12" />
 
@@ -359,19 +379,7 @@ export async function CityAssetPage({ config }: { config: CityAssetConfig }) {
           </Container>
         </section>
 
-        {config.canonicalPath && (
-          <AvailableListingsTable
-            listings={available}
-            path={config.canonicalPath}
-            title={`${config.city} ${config.asset} listings represented by CRECO`}
-            intro={`Live CRECO inventory for ${config.asset} space in the ${config.city} area. Tenant-rep clients also get access to every other option on the market.`}
-            emptyText={`CRECO searches the full ${config.city} ${config.asset} market for tenant-rep clients — including off-market space that never gets posted. Tell us your size, submarket and timing, or call ${BUSINESS.phoneDisplay}.`}
-            emptyHeading={`Let’s find your ${config.asset} space in ${config.city}`}
-            asset={config.asset}
-            emptySurface={`city-asset-empty-${config.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${config.asset.toLowerCase()}`}
-            needsHref="#asset-form"
-          />
-        )}
+        {!config.listingsFirst && listingsTable}
 
         {/* Reviews then a short ask — cold search traffic lands here and had
             only the footer newsletter to act on. */}

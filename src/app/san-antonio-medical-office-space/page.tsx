@@ -6,9 +6,9 @@ import { DEFAULT_OG_IMAGE } from '@/lib/og';
 import { CityAssetPage } from '@/components/marketing/CityAssetPage';
 
 export const metadata: Metadata = {
-  title: "San Antonio Medical Office Space for Lease | CRECO",
+  title: "San Antonio Medical & Dental Office Space for Lease | CRECO",
   description:
-    "San Antonio medical office space for lease — South Texas Medical Center, Stone Oak, and suburban clinics, with tenant and landlord rep from CRECO.",
+    "Medical offices for lease in San Antonio: Medical Center, Stone Oak and suburban clinic space. Tell us what you need. Tenant rep is typically paid by the landlord.",
   keywords: [
     "san antonio medical office space for lease",
     "medical office space san antonio",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/san-antonio-medical-office-space' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: "San Antonio Medical Office Space for Lease | CRECO",
+    title: "San Antonio Medical & Dental Office Space for Lease | CRECO",
     description:
       "Medical and dental office space across the South Texas Medical Center and growing suburban corridors. Tenant rep for practices, landlord rep for medical buildings.",
     url: 'https://www.crecotx.com/san-antonio-medical-office-space',
@@ -40,6 +40,8 @@ export default function SanAntonioMedicalOfficeSpacePage() {
         canonicalPath: '/san-antonio-medical-office-space',
         city: "San Antonio",
         asset: "medical office",
+        heading: "San Antonio medical & dental office space for lease.",
+        listingsFirst: true,
         heroEyebrow: "Texas Medical Office · San Antonio · HQ",
         quickAnswer:
           "San Antonio’s medical office market is anchored by the South Texas Medical Center, one of the largest medical concentrations in the country, and by suburban clinics following population growth in the northwest, north, and I-35 corridors. Vacancy is lower than general office, and buildout cost and timing often matter more than rent.",
