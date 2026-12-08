@@ -75,6 +75,7 @@ const SUITES: { unit: string; sf: number; type: 'strip' | 'standalone' }[] = [
 ];
 const TOTAL_SF = SUITES.reduce((acc, s) => acc + s.sf, 0);
 const SMALLEST_SUITE = Math.min(...SUITES.map(s => s.sf));
+const SMALLEST_STRIP = Math.min(...SUITES.filter(s => s.type === 'strip').map(s => s.sf));
 const LARGEST_SUITE = Math.max(...SUITES.map(s => s.sf));
 
 // ─── Property + lease specs ──────────────────────────────────────────
@@ -87,7 +88,7 @@ const SPECS: { label: string; value: string }[] = [
   { label: 'Unit size range',   value: `${SMALLEST_SUITE.toLocaleString()} – ${LARGEST_SUITE.toLocaleString()} SF` },
   { label: 'Lease type',        value: 'NNN (triple net)' },
   { label: 'Base rent',         value: 'Contact for pricing' },
-  { label: 'Available now',      value: '650 SF standalone building at 15055 Main St, on the same lot (own entrance and signage)' },
+  { label: 'Available now',      value: '2,500 SF in-line space; 650 SF standalone building at 15055 Main St, on the same lot (own entrance and signage)' },
   { label: 'Parking',           value: 'Surface lot on-site' },
   { label: 'Highway access',    value: 'I-35 corridor, walking distance' },
 ];
@@ -145,9 +146,9 @@ const BASE_KEYWORDS = [
 ];
 
 export const metadata: Metadata = {
-  title: '15033 Main St — Retail Space for Lease | Lytle, TX | CRECO',
+  title: '2,500 SF Retail Space for Lease | Lytle, TX | CRECO',
   description:
-    '650 SF standalone retail building at 15055 Main St, Lytle, TX, on the same lot as the 15033 Main St center, available for lease on the I-35 corridor. Contact CRECO for pricing.',
+    '2,500 SF in-line retail space for lease at 15033 Main St, Lytle, TX, plus a 650 SF standalone building on the same lot. Contact CRECO for pricing.',
   keywords: BASE_KEYWORDS,
   alternates: { canonical: 'https://www.crecotx.com/15033-main-st-lytle' },
   openGraph: {
@@ -169,7 +170,7 @@ const SCHEMAS = [
     url: PAGE_PATH,
     images: [PHOTOS.heroCorner, PHOTOS.frontWide, PHOTOS.aerial],
     description:
-      `Multi-tenant retail center for lease at 15033 Main St, Lytle, TX 78052 on the I-35 corridor (San Antonio southwest metro): ±${TOTAL_SF.toLocaleString()} SF across 6 in-line suites (${SMALLEST_SUITE.toLocaleString()}–${LARGEST_SUITE.toLocaleString()} SF) plus a 650 SF standalone building, NNN. The 650 SF standalone building at 15055 Main St, on the same lot, is available now. Five established co-tenants. Owned and leased by CRECO; contact for pricing.`,
+      `Multi-tenant retail center for lease at 15033 Main St, Lytle, TX 78052 on the I-35 corridor (San Antonio southwest metro): ±${TOTAL_SF.toLocaleString()} SF across 6 in-line suites (${SMALLEST_STRIP.toLocaleString()}–${LARGEST_SUITE.toLocaleString()} SF) plus a 650 SF standalone building, NNN. A 2,500 SF in-line space and the 650 SF standalone building at 15055 Main St, on the same lot, are available. Five established co-tenants. Owned and leased by CRECO; contact for pricing.`,
   }),
   breadcrumbList([
     { name: 'Listings', path: '/listings' },
@@ -180,7 +181,7 @@ const SCHEMAS = [
 const FAQS = [
   {
     q: 'What retail space is available at 15033 Main St in Lytle, TX?',
-    a: `The center totals ±${TOTAL_SF.toLocaleString()} SF: six in-line suites from ${SMALLEST_SUITE.toLocaleString()} to ${LARGEST_SUITE.toLocaleString()} SF plus a 650 SF standalone building. The 650 SF standalone building at 15055 Main St, on the same lot, is available now; call CRECO at (210) 817-3443 to confirm current availability of other units.`,
+    a: `The center totals ±${TOTAL_SF.toLocaleString()} SF: six in-line suites from ${SMALLEST_STRIP.toLocaleString()} to ${LARGEST_SUITE.toLocaleString()} SF plus a 650 SF standalone building. A 2,500 SF in-line space is available, as is the 650 SF standalone building at 15055 Main St, on the same lot. Call CRECO at (210) 817-3443 about either.`,
   },
   {
     q: 'What is the rent at 15033 Main St, Lytle?',
@@ -236,14 +237,14 @@ export default function LytleMainStPage() {
               <p className="text-body-lg text-white/80 leading-relaxed mb-7 max-w-2xl">
                 A multi-tenant retail center on the I-35 corridor in the San Antonio southwest metro
                 — <strong className="text-white">five active local co-tenants</strong> across daily-needs, F&amp;B, and specialty
-                retail. <strong className="text-gold">A 650 SF standalone building at 15055 Main St, on the same lot, is available now.</strong> Owned and operated by CRECO.
+                retail. <strong className="text-gold">Available: a 2,500 SF in-line space, and a 650 SF standalone building at 15055 Main St on the same lot.</strong> Owned and operated by CRECO.
               </p>
               <div className="flex flex-wrap gap-4">
                 <a
                   href="#inquiry"
                   className="inline-flex items-center gap-2 rounded-lg bg-gold px-7 py-3.5 text-body-sm font-bold text-primary hover:bg-gold-light shadow-lg"
                 >
-                  Inquire about the 650 SF building <ArrowRight className="h-4 w-4" />
+                  Inquire about available space <ArrowRight className="h-4 w-4" />
                 </a>
                 <a
                   href={PHONE_HREF}
@@ -288,7 +289,7 @@ export default function LytleMainStPage() {
                 Now Leasing
               </span>
               <span className="text-body-sm">·</span>
-              <span className="text-body-sm font-medium">650 SF Standalone Available</span>
+              <span className="text-body-sm font-medium">2,500 SF In-Line + 650 SF Standalone Available</span>
               <span className="text-body-sm">·</span>
               <span className="text-body-sm font-medium">I-35 Corridor</span>
               <span className="text-body-sm">·</span>
@@ -341,12 +342,12 @@ export default function LytleMainStPage() {
             <div className="max-w-2xl mb-10 mx-auto text-center">
               <p className="overline mb-3 text-gold">Suite breakdown</p>
               <h2 className="font-heading text-heading-xl sm:text-display-sm font-bold text-primary leading-tight">
-                Seven units. 650 SF standalone available now.
+                Seven units. 2,500 SF in-line and 650 SF standalone available.
               </h2>
               <p className="mt-4 text-body text-foreground-muted leading-relaxed">
                 Six in-line suites in the main retail strip plus a small standalone building on the
-                same parcel — different layouts for different concepts. The 650 SF standalone building at 15055 Main St
-                is available now; inquire below for pricing and to schedule a tour.
+                same parcel — different layouts for different concepts. A 2,500 SF in-line space and the 650 SF standalone building at 15055 Main St
+                are available; inquire below for pricing and to schedule a tour.
               </p>
             </div>
             <div className="max-w-3xl mx-auto rounded-2xl bg-background-cream border border-border overflow-hidden">

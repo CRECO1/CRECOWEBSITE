@@ -183,7 +183,7 @@ export const LYTLE_MAIN_ST_LISTING: Listing = {
   clear_height: null,
   dock_doors: null,
   grade_doors: null,
-  headline: 'The Mill: ±11,750 SF multi-tenant retail center on Lytle\'s Main Street — 6 in-line suites + a 650 SF standalone building',
+  headline: 'The Mill: ±11,750 SF multi-tenant retail center on Lytle\'s Main Street — 2,500 SF in-line space and a 650 SF standalone available',
   description: null,
   features: [
     '6 in-line suites (800 – 2,500 SF)',
