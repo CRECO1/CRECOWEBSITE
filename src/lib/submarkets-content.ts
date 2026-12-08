@@ -651,9 +651,9 @@ export const SUBMARKETS: SubmarketEntry[] = [
     parentMetro: 'hill-country',
     shortLabel: 'New Braunfels',
     tagline: 'I-35 corridor\'s fastest-growing Hill Country market',
-    metaTitle: 'New Braunfels Commercial Real Estate | Retail, Industrial, Office | CRECO',
+    metaTitle: 'New Braunfels Commercial Real Estate for Sale & Lease | CRECO',
     metaDescription:
-      'New Braunfels commercial real estate — the I-35 corridor\'s fastest-growing Hill Country market between Austin and San Antonio. Retail, industrial, office, and investment advisory from CRECO.',
+      'New Braunfels retail, industrial and office space for lease, plus shopping centers and commercial property for sale. Talk to a CRECO broker about Comal County.',
     keywords: [
       'new braunfels commercial real estate',
       'new braunfels retail for lease',
