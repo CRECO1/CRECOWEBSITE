@@ -81,6 +81,11 @@ export async function POST(req: NextRequest) {
         await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
         break;
       }
+      // The bank transfer settled (a few business days after checkout.session.completed).
+      case 'checkout.session.async_payment_succeeded': {
+        await handleBankCleared(event.data.object as Stripe.Checkout.Session);
+        break;
+      }
       // A bank account that never gets verified fails without ever making a charge.
       case 'checkout.session.async_payment_failed': {
         await handleUnchargedFailure(event.data.object as Stripe.Checkout.Session);
@@ -216,7 +221,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   const clearing = session.payment_status !== 'paid';
   await alertPayment(`${clearing ? 'Bank payment started' : 'Payment received'}: ${usd(paidAmount)} on ${invoice.invoice_number}`, [
     `${invoice.client_name} paid ${usd(paidAmount)} on invoice ${invoice.invoice_number} (${paidMethod}).`,
-    ...(clearing ? ['The bank transfer has not cleared yet. It usually takes 3 to 5 business days, and you will get another email if it fails.'] : []),
+    ...(clearing ? ['The bank transfer has not cleared yet. It usually takes 3 to 5 business days. You will get another email when it clears, or if it fails.'] : []),
   ], invoiceId);
 }
 
@@ -282,6 +287,33 @@ async function handleChargeIssue(charge: Stripe.Charge, eventType: string) {
   const paymentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.id;
   await reverseStripePayment(invoiceId, eventType, `Charge: ${charge.id}`, `${what}: ${usd(charge.amount / 100)}`,
     eventType === 'charge.failed' ? paymentId : null);
+}
+
+/** The bank transfer cleared: note it on the invoice once and tell the team. The invoice was already counted paid when it started. */
+async function handleBankCleared(session: Stripe.Checkout.Session) {
+  const invoiceId = session.metadata?.invoice_id;
+  if (!invoiceId) return;
+  const supabase = svcSupabase();
+  const { data: invoice, error } = await supabase
+    .from('invoices')
+    .select('id, invoice_number, client_name, internal_notes')
+    .eq('id', invoiceId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!invoice) return;
+  // Stripe can deliver the same event more than once (and it can be resent by hand): one note, one email.
+  const marker = `Bank transfer cleared (Stripe checkout ${session.id})`;
+  if (invoice.internal_notes?.includes(marker)) return;
+  const note = `[${new Date().toISOString().slice(0, 10)}] ${marker}.`;
+  const { error: upErr } = await supabase
+    .from('invoices')
+    .update({ internal_notes: invoice.internal_notes ? `${invoice.internal_notes}\n${note}` : note })
+    .eq('id', invoiceId);
+  if (upErr) throw new Error(`invoice note failed: ${upErr.message}`);
+  const amount = usd((session.amount_total ?? 0) / 100);
+  await alertPayment(`Bank payment cleared: ${amount} on ${invoice.invoice_number}`, [
+    `The bank transfer from ${invoice.client_name} for ${amount} on invoice ${invoice.invoice_number} has cleared. The money is in your Stripe balance.`,
+  ], invoiceId);
 }
 
 async function handleUnchargedFailure(session: Stripe.Checkout.Session) {
