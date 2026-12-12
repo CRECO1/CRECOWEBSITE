@@ -4,7 +4,6 @@
 // cache. Was `force-dynamic` — the last public page never migrated to caching.
 export const revalidate = 1800;
 
-import { TalkToBroker } from '@/components/marketing/TalkToBroker';
 import type { Metadata } from 'next';
 import { metaDescription } from '@/lib/seo-meta';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -20,9 +19,10 @@ import { getListingBySlug, getListings } from '@/lib/supabase';
 import { SYNTHETIC_LISTINGS } from '@/lib/featured-properties';
 import { cache } from 'react';
 import Image from 'next/image';
-import { formatPrice, formatSqft, formatAcres, formatLeaseRate, transactionLabel, propertyTypeLabel, googleMapsUrl } from '@/lib/utils';
+import { callForPriceText, formatPrice, formatSqft, formatAcres, formatLeaseRate, transactionLabel, propertyTypeLabel, googleMapsUrl } from '@/lib/utils';
 import { ListingInquiryTabs } from './ListingInquiryTabs';
 import { ListingViewTracker } from './ListingViewTracker';
+import { PhoneClamp } from '@/components/listings/PhoneClamp';
 import { MobileInquiryBar } from './MobileInquiryBar';
 import { BrokerCard } from '@/components/marketing/BrokerCard';
 import { getBrokerForListing, getLeadBackup } from '@/lib/broker';
@@ -102,7 +102,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
-    alternates: { canonical: `https://www.crecotx.com/listings/${listing.slug}` },
+    alternates: { canonical: `https://www.crecotx.com/listings/${listing.slug}`, types: { 'text/markdown': `https://www.crecotx.com/listings/${listing.slug}.md` } },
     openGraph: {
       title,
       description,
@@ -144,7 +144,7 @@ export default async function ListingDetailPage({ params }: Props) {
     ? formatPrice(listing!.sale_price)
     : listing!.lease_rate
       ? formatLeaseRate(listing!.lease_rate, listing!.lease_rate_basis)
-      : 'Contact for pricing';
+      : callForPriceText(listing!.transaction_type);
   // RealEstateListing (property as Accommodation w/ floorSize, geo, amenity
   // features; lease/sale Offer incl. "contact for pricing"; broker = CRECO @id)
   // + BreadcrumbList mirroring the visible crumb strip. Built in @/lib/schema
@@ -160,7 +160,7 @@ export default async function ListingDetailPage({ params }: Props) {
     },
     {
       q: `What is the asking ${listing!.transaction_type === 'sale' ? 'price' : 'rate'} for ${listing!.title}?`,
-      a: `${listingPriceText(listing!)}.${listing!.sqft ? ` The property is ${listing!.sqft.toLocaleString()} SF` : ''}${listing!.available_sqft && listing!.available_sqft !== listing!.sqft ? ` with ${listing!.available_sqft.toLocaleString()} SF available` : ''}${listing!.sqft ? '.' : ''} Final terms depend on lease length, build-out, and credit — CRECO provides a full pricing package on request.`,
+      a: `${listingPriceText(listing!)}.${listing!.sqft ? ` The property is ${listing!.sqft.toLocaleString()} SF` : ''}${listing!.available_sqft && listing!.available_sqft !== listing!.sqft ? ` with ${listing!.available_sqft.toLocaleString()} SF available` : ''}${listing!.sqft ? '.' : ''} ${listing!.transaction_type === 'sale' ? 'Pricing depends on the buyer, structure and timing — call CRECO for the full offering package.' : 'Final terms depend on lease length, build-out, and credit — CRECO provides a full pricing package on request.'}`,
     },
     {
       q: `Who is the listing broker for ${listing!.title}?`,
@@ -223,87 +223,79 @@ export default async function ListingDetailPage({ params }: Props) {
             only photos and Clarity showed 53% of visitors leaving before the
             10–15% scroll mark — most never saw the price or any way to respond.
             Campaign clicks land here, so the ask has to be on the first screen. */}
-        <Container className="pt-6 pb-2">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
-            <div className="lg:col-span-2">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-caption text-foreground-muted mb-1">
-                    <MapPin className="mr-1 inline h-3 w-3" />
-                    <a
-                      href={googleMapsUrl(`${listing!.address}, ${listing!.city}, ${listing!.state} ${listing!.zip}`)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Open property location in Google Maps"
-                      className="hover:text-gold transition-colors"
-                    >
-                      {listing!.address}, {listing!.city}, {listing!.state} {listing!.zip}
-                    </a>
-                    {listing!.submarket ? ` · ${listing!.submarket}` : ''}
-                  </p>
-                  <h1 className="font-heading text-display-sm font-bold text-primary">
-                    {listing!.title}
-                  </h1>
-                  {listing!.headline && (
-                    <p className="mt-2 text-body text-foreground-muted">{listing!.headline}</p>
-                  )}
-                </div>
-                <div>
-                  <p className="font-heading text-display-sm font-bold text-primary">
-                    {priceDisplay}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {closed ? (
-                      <span className="rounded-full bg-slate-700 px-3 py-0.5 text-caption font-semibold text-white uppercase">
-                        {closed}
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-gold/20 px-3 py-0.5 text-caption font-semibold text-gold-dark uppercase">
-                        {transactionLabel(listing!.transaction_type)}
-                      </span>
-                    )}
-                    <span className="rounded-full bg-primary/10 px-3 py-0.5 text-caption font-semibold text-primary uppercase">
-                      {propertyTypeLabel(listing!.property_type)}
+        <section className="relative overflow-hidden bg-primary text-white">
+          {images[0] && (
+            <>
+              <Image src={images[0]} alt="" fill priority sizes="100vw" className="object-cover" aria-hidden="true" />
+              <div className="absolute inset-0 bg-primary/75" aria-hidden="true" />
+            </>
+          )}
+          <Container className="relative z-10 py-10 sm:py-16">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:items-center">
+              <div className="lg:col-span-2">
+                <p className="text-caption text-white/80 mb-2">
+                  <MapPin className="mr-1 inline h-3 w-3" />
+                  <a
+                    href={googleMapsUrl(`${listing!.address}, ${listing!.city}, ${listing!.state} ${listing!.zip}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open property location in Google Maps"
+                    className="hover:text-gold transition-colors"
+                  >
+                    {listing!.address}, {listing!.city}, {listing!.state} {listing!.zip}
+                  </a>
+                  {listing!.submarket ? ` · ${listing!.submarket}` : ''}
+                </p>
+                <h1 className="font-heading text-display font-bold text-white">
+                  {listing!.title}
+                </h1>
+                {listing!.headline && (
+                  <p className="mt-3 max-w-2xl text-body text-white/85">{listing!.headline}</p>
+                )}
+                <p className="mt-5 font-heading text-display-sm font-bold text-gold">
+                  {priceDisplay}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {closed ? (
+                    <span className="rounded-full bg-slate-700 px-3 py-0.5 text-caption font-semibold text-white uppercase">
+                      {closed}
                     </span>
-                  </div>
-                  <div className="mt-3 flex">
-                    <CompareToggle listingId={listing!.id} variant="full" />
-                  </div>
+                  ) : (
+                    <span className="rounded-full bg-gold px-3 py-0.5 text-caption font-semibold text-primary uppercase">
+                      {transactionLabel(listing!.transaction_type)}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-white/15 px-3 py-0.5 text-caption font-semibold text-white uppercase">
+                    {propertyTypeLabel(listing!.property_type)}
+                  </span>
+                  <CompareToggle listingId={listing!.id} variant="full" />
                 </div>
+                {images.length > 1 && (
+                  <a href="#gallery" className="mt-5 inline-block text-body-sm font-semibold text-white underline underline-offset-4 hover:text-gold">
+                    See all {images.length} photos ↓
+                  </a>
+                )}
               </div>
-              {/* Phones: a compact photo on the first screen. The full gallery sits below the
-                  fold, and a property page with no picture up top reads as a spec sheet.
-                  Kept short (16:9, 180px max) so the price and the brochure ask stay in view. */}
-              {images[0] && (
-                <a href="#gallery" aria-label={`See all ${images.length} photos of ${listing!.title}`}
-                  className="relative mt-4 block h-[180px] w-full overflow-hidden rounded-xl bg-background-cream lg:hidden">
-                  <Image src={images[0]} alt={`${listing!.title} – ${propertyTypeLabel(listing!.property_type)} property in ${listing!.city}, TX`}
-                    fill priority sizes="100vw" className="object-cover" />
-                  {images.length > 1 && (
-                    <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-caption font-semibold text-white">
-                      {images.length} photos
-                    </span>
-                  )}
-                </a>
+              {!closed && (
+                <div className="lg:col-span-1">
+                  <div className="rounded-2xl bg-white p-3 shadow-xl">
+                    <BrochureRequestForm
+                      listingSlug={listing!.slug}
+                      listingTitle={listing!.title}
+                      brochureUrl={listing!.brochure_url}
+                    />
+                  </div>
+                  <a
+                    href="#inquiry-tour"
+                    className="mt-3 hidden items-center gap-1 text-body-sm font-semibold text-gold hover:text-white lg:inline-flex"
+                  >
+                    Or schedule a tour →
+                  </a>
+                </div>
               )}
             </div>
-            {!closed && (
-              <div className="lg:col-span-1">
-                <BrochureRequestForm
-                  listingSlug={listing!.slug}
-                  listingTitle={listing!.title}
-                  brochureUrl={listing!.brochure_url}
-                />
-                <a
-                  href="#inquiry-tour"
-                  className="mt-2 hidden items-center gap-1 text-body-sm font-semibold text-gold-dark hover:text-primary lg:inline-flex"
-                >
-                  Or schedule a tour →
-                </a>
-              </div>
-            )}
-          </div>
-        </Container>
+          </Container>
+        </section>
 
         {/* Image Gallery — click to open lightbox */}
         <div id="gallery" className="scroll-mt-24">
@@ -314,8 +306,8 @@ export default async function ListingDetailPage({ params }: Props) {
         </div>
 
         {/* Detail Content */}
-        <Container className="py-10">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
+        <Container className="py-10 max-sm:py-6">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 max-sm:gap-6">
 
             {/* Main */}
             <div className="lg:col-span-2">
@@ -336,11 +328,11 @@ export default async function ListingDetailPage({ params }: Props) {
                 if (!tiles.length) return null;
                 const cols = tiles.length >= 4 ? 'sm:grid-cols-4' : tiles.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
                 return (
-                  <div className={`mb-8 grid grid-cols-2 gap-4 ${cols}`}>
+                  <div className={`mb-8 grid grid-cols-2 gap-4 max-sm:mb-5 max-sm:gap-2 ${cols}`}>
                     {tiles.map(({ icon: Icon, label, value }) => (
-                      <div key={label} className="rounded-xl border border-border p-4 text-center">
-                        <Icon className="mx-auto mb-2 h-5 w-5 text-gold" />
-                        <div className="font-heading text-heading font-bold text-primary">{value}</div>
+                      <div key={label} className="rounded-xl border border-border p-4 text-center max-sm:p-2.5">
+                        <Icon className="mx-auto mb-2 h-5 w-5 text-gold max-sm:hidden" />
+                        <div className="font-heading text-heading font-bold text-primary max-sm:text-lg">{value}</div>
                         <div className="text-caption text-foreground-muted">{label}</div>
                       </div>
                     ))}
@@ -383,9 +375,15 @@ export default async function ListingDetailPage({ params }: Props) {
 
               {/* Description */}
               {listing!.description && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">About This Property</h2>
-                  <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                  {(listing!.description as string).length > 450 ? (
+                    <PhoneClamp more="Read the full description">
+                      <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                    </PhoneClamp>
+                  ) : (
+                    <p className="text-body text-foreground-muted leading-relaxed whitespace-pre-line">{listing!.description as string}</p>
+                  )}
                 </div>
               )}
 
@@ -393,9 +391,11 @@ export default async function ListingDetailPage({ params }: Props) {
 
               {/* Features */}
               {Array.isArray(listing!.features) && (listing!.features as string[]).length > 0 && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">Highlights</h2>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(() => {
+                    const grid = (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-sm:gap-2">
                     {(listing!.features as string[]).map(f => (
                       <div key={f} className="flex items-center gap-2 text-body-sm text-foreground-muted">
                         <CheckCircle className="h-4 w-4 shrink-0 text-gold" />
@@ -403,12 +403,17 @@ export default async function ListingDetailPage({ params }: Props) {
                       </div>
                     ))}
                   </div>
+                    );
+                    return (listing!.features as string[]).length > 5
+                      ? <PhoneClamp more={`Show all ${(listing!.features as string[]).length} highlights`}>{grid}</PhoneClamp>
+                      : grid;
+                  })()}
                 </div>
               )}
 
               {/* Site / floor plans — full width and tappable to open at full size. */}
               {plansSeparate && planImages.length > 0 && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">
                     {planImages.every(u => /floor-?plan/i.test(u)) ? 'Floor Plan' : 'Site Plan'}
                   </h2>
@@ -431,7 +436,7 @@ export default async function ListingDetailPage({ params }: Props) {
                   geocoded (latitude+longitude present). Includes a "Get
                   directions" link as the conversion CTA next to the map. */}
               {listing!.latitude != null && listing!.longitude != null && (
-                <div className="mb-8">
+                <div className="mb-8 max-sm:mb-5">
                   <h2 className="mb-4 font-heading text-heading-lg font-semibold text-primary">Location</h2>
                   <ListingDetailMap
                     latitude={Number(listing!.latitude)}
@@ -469,7 +474,7 @@ export default async function ListingDetailPage({ params }: Props) {
             <div className="lg:col-span-1">
               <div
                 id="inquiry"
-                className="sticky top-28 scroll-mt-24 rounded-xl border border-border bg-white p-6 shadow-card"
+                className="sticky top-28 scroll-mt-24 rounded-xl border border-border bg-white p-6 shadow-card max-sm:p-4"
               >
                 {closed ? (
                   // Closed deal: no tour/message/brochure asks for a space
@@ -522,7 +527,7 @@ export default async function ListingDetailPage({ params }: Props) {
                     listing detail form is a high-leverage trust
                     signal — visitors are much more likely to submit
                     when they can see who will actually reply. */}
-                <div className="mt-6 pt-6 border-t border-border">
+                <div className="mt-6 pt-6 border-t border-border max-sm:mt-4 max-sm:pt-4">
                   {/* Per-listing broker override — getBrokerForListing
                       returns the broker assigned in LISTING_BROKER_MAP
                       or falls back to LISTING_DEFAULT_BROKER (Brian,
@@ -536,7 +541,7 @@ export default async function ListingDetailPage({ params }: Props) {
                 {/* Re-engagement CTA — for tenants who looked but aren't ready
                     to submit an inquiry. Drives them into the Property Alerts
                     funnel pre-filtered to similar property type. */}
-                <div className="mt-6 pt-6 border-t border-border">
+                <div className="mt-6 pt-6 border-t border-border max-sm:mt-4 max-sm:pt-4">
                   <Link
                     href={`/property-alerts?type=${encodeURIComponent(listing!.property_type)}${listing!.submarket ? `&submarket=${encodeURIComponent(listing!.submarket)}` : ''}`}
                     className="flex items-start gap-3 rounded-lg border border-gold/30 bg-gold/5 p-4 text-left transition-colors hover:border-gold hover:bg-gold/10"
@@ -557,13 +562,15 @@ export default async function ListingDetailPage({ params }: Props) {
           </div>
         </Container>
 
-        {!closed && (
-          <TalkToBroker
-            surface="listing"
-            heading="Questions about this property?"
-            body="Call or text a broker, or tell us what you need and we will follow up."
-          />
-        )}
+        {/* More Available Properties — cross-sell */}
+        <RelatedListings
+          currentSlug={listing!.slug}
+          currentPropertyType={listing!.property_type}
+          currentSubmarket={listing!.submarket}
+          limit={3}
+          title="More Available Properties"
+          subtitle={`Other Texas commercial real estate currently on the market — prioritized by similar property type${listing!.submarket ? ' and submarket' : ''}.`}
+        />
 
         <FaqSection
           faqs={listingFaqs}
@@ -580,15 +587,6 @@ export default async function ListingDetailPage({ params }: Props) {
           label="Browse more"
         />
 
-        {/* More Available Properties — cross-sell */}
-        <RelatedListings
-          currentSlug={listing!.slug}
-          currentPropertyType={listing!.property_type}
-          currentSubmarket={listing!.submarket}
-          limit={3}
-          title="More Available Properties"
-          subtitle={`Other Texas commercial real estate currently on the market — prioritized by similar property type${listing!.submarket ? ' and submarket' : ''}.`}
-        />
       </main>
       {!closed && <MobileInquiryBar />}
       <Footer />

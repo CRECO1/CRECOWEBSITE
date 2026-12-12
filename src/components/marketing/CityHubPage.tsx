@@ -90,9 +90,23 @@ export interface CityHubConfig {
   heroEyebrow: string;
   heroTitle: string;
   heroSubhead: string;
+  /** Optional hero background (public path). Defaults to the San Antonio skyline/River Walk image. */
+  heroImage?: string;
   /** 2-3 paragraphs of market context */
   marketIntro: string[];
+  /** Optional source links shown under the market overview paragraphs. */
+  introSources?: { label: string; url: string }[];
   marketStats: MarketStat[];
+  /** Optional sourced data tables under the market overview (own source links; independent of sourcesAsOf). */
+  dataBoxes?: {
+    overline: string;
+    heading: string;
+    lead: string;
+    head: string[];
+    rows: string[][];
+    note: string;
+    sources: { label: string; url: string }[];
+  }[];
   /** What CRECO does in this city specifically */
   servicesIntro: string[];
   /** Submarkets / districts within the city */
@@ -176,7 +190,7 @@ export async function CityHubPage({ config }: { config: CityHubConfig }) {
         q: `What commercial space is available in ${config.city} right now?`,
         a: available.length > 0
           ? `CRECO currently markets ${available.length} ${available.length === 1 ? 'property' : 'properties'} in the ${config.city} area: ${available.map(l => `${l.title} (${listingSummary(l)})`).join('; ')}. CRECO's tenant- and buyer-rep clients also get access to all other ${config.cityShort} inventory, including off-market space. Call ${BUSINESS.phoneDisplay}.`
-          : `CRECO represents tenants and buyers across the full ${config.cityShort} market — including LoopNet/CoStar inventory and off-market space. Call ${BUSINESS.phoneDisplay} or email ${BUSINESS.email} for a current availability survey.`,
+          : `CRECO represents tenants and buyers across the full ${config.cityShort} market — including other brokers' listings and off-market space. Call ${BUSINESS.phoneDisplay} or email ${BUSINESS.email} for a current availability survey.`,
       }]
     : [];
   // Structured data (Place + Article + BreadcrumbList) — these city hubs shipped
@@ -287,8 +301,10 @@ export async function CityHubPage({ config }: { config: CityHubConfig }) {
         )}
 
         {/* Hero */}
-        <section className="bg-primary py-16 sm:py-24 text-white">
-          <Container>
+        <section className="bg-primary py-16 sm:py-24 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: `url('${config.heroImage || '/images/sa-hero.jpg'}')`, backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="max-w-3xl">
               <p className="overline mb-3 text-gold flex items-center gap-2">
                 <MapPin className="h-3.5 w-3.5" /> {config.heroEyebrow}
@@ -355,7 +371,7 @@ export async function CityHubPage({ config }: { config: CityHubConfig }) {
                 tone="light"
                 eyebrow={`${config.cityShort} — tenant & buyer representation`}
                 heading={`Looking for commercial space in ${config.city}?`}
-                body={`Tell us the type, size and timing and our team sends you matching ${config.cityShort} availabilities — including off-market space you won't find on LoopNet. No obligation.`}
+                body={`Tell us the type, size and timing and our team sends you matching ${config.cityShort} availabilities — including off-market space you won't find on public listing sites. No obligation.`}
                 contextLabel="What are you looking for?"
                 contextPlaceholder={`e.g. 5,000 SF retail in ${config.cityShort}, moving Q1`}
                 source="tenant-needs"
@@ -427,9 +443,59 @@ export async function CityHubPage({ config }: { config: CityHubConfig }) {
                   <p key={i} className="text-body text-foreground leading-relaxed">{p}</p>
                 ))}
               </div>
+              {config.introSources && config.introSources.length > 0 && (
+                <p className="mt-5 text-caption text-foreground-muted leading-relaxed">
+                  Sources:{' '}
+                  {config.introSources.map((s, i) => (
+                    <span key={s.url}>
+                      {i > 0 && '; '}
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold-dark underline underline-offset-2 hover:text-gold">{s.label}</a>
+                    </span>
+                  ))}
+                  .
+                </p>
+              )}
             </div>
           </Container>
         </section>
+
+        {/* Sourced data box (optional) */}
+        {config.dataBoxes?.map((box, bi) => (
+          <section key={bi} className="section-luxury bg-white">
+            <Container>
+              <div className="max-w-3xl mx-auto">
+                <p className="overline mb-3">{box.overline}</p>
+                <h2 className="font-heading text-display-sm font-bold text-primary mb-4">{box.heading}</h2>
+                <p className="text-body text-foreground-muted leading-relaxed">{box.lead}</p>
+                <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-white">
+                  <table className="w-full min-w-[520px] text-left text-body-sm">
+                    <thead className="bg-background-cream text-caption uppercase tracking-wide text-foreground-muted">
+                      <tr>{box.head.map((h, i) => <th key={i} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {box.rows.map((r, i) => (
+                        <tr key={i} className="border-t border-border/70">
+                          {r.map((c, j) => <td key={j} className={`px-4 py-3 ${j === 0 ? 'font-semibold text-primary' : 'text-foreground-muted'}`}>{c}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-caption text-foreground-muted leading-relaxed">{box.note}</p>
+                <p className="mt-2 text-caption text-foreground-muted">
+                  Source:{' '}
+                  {box.sources.map((s, i) => (
+                    <span key={s.url}>
+                      {i > 0 && '; '}
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold-dark underline underline-offset-2 hover:text-gold">{s.label}</a>
+                    </span>
+                  ))}
+                  .
+                </p>
+              </div>
+            </Container>
+          </section>
+        ))}
 
         {/* Submarkets */}
         {config.submarkets.length > 0 && (

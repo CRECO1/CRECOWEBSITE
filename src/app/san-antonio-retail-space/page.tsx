@@ -7,9 +7,9 @@ import { DEFAULT_OG_IMAGE } from '@/lib/og';
 import { CityAssetPage } from '@/components/marketing/CityAssetPage';
 
 export const metadata: Metadata = {
-  title: 'San Antonio Retail Space for Lease | CRECO',
+  title: 'San Antonio Retail Space for Lease & Rent | CRECO',
   description:
-    'San Antonio retail space for lease — power centers, grocery-anchored strips, lifestyle and urban retail, and pad sites, with tenant and landlord rep from CRECO.',
+    'Retail space for lease in San Antonio and Bexar County: strip centers, storefronts, restaurant space and pads. Tenant rep is typically paid by the landlord.',
   keywords: [
     'san antonio retail space for lease',
     'retail space san antonio',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/san-antonio-retail-space' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: 'San Antonio Retail Space for Lease | CRECO',
+    title: 'San Antonio Retail Space for Lease & Rent | CRECO',
     description:
       'Power centers + grocery-anchored strip on the 1604 loop and Alamo Ranch, lifestyle retail at The Rim and La Cantera, urban retail at the Pearl, and high-growth pad sites. San Antonio retail — tenant + landlord rep.',
     url: 'https://www.crecotx.com/san-antonio-retail-space',
@@ -45,6 +45,7 @@ export default function SanAntonioRetailSpacePage() {
         canonicalPath: '/san-antonio-retail-space',
         city: 'San Antonio',
         asset: 'retail',
+        listingsFirst: true,
         heroEyebrow: 'Texas Retail Market · San Antonio · HQ',
         quickAnswer:
           'San Antonio retail is one of the tightest and most landlord-favorable markets in Texas: vacancy runs ~4-6% metro-wide, new supply is disciplined, and population growth on the 1604 loop and the far West and Northeast corridors keeps grocery-anchored and power-center demand ahead of deliveries. Asking rents span ~$20-45/SF NNN depending on center quality and location.',
@@ -126,6 +127,10 @@ export default function SanAntonioRetailSpacePage() {
           label: 'San Antonio market overview',
           href: '/san-antonio-commercial-real-estate',
         },
+        answerLinks: [
+          { label: 'Texas retail cap rates by metro, Q3 2026', href: '/answers/texas-retail-cap-rates' },
+          { label: 'San Antonio and Hill Country retail vacancy', href: '/answers/san-antonio-retail-vacancy-rate' },
+        ],
         breadcrumbs: [
           { label: 'Texas CRE', href: '/markets' },
           { label: 'San Antonio', href: '/san-antonio-commercial-real-estate' },

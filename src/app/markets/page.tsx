@@ -29,7 +29,7 @@ import {
 export const metadata: Metadata = {
   title: 'San Antonio & Hill Country Commercial Markets | CRECO',
   description:
-    "Submarket-level guide to commercial real estate in San Antonio and the Texas Hill Country — Stone Oak, Northwest San Antonio, New Braunfels, Boerne, Fair Oaks Ranch and more.",
+    "Submarket guide to commercial real estate in San Antonio and the Hill Country — Stone Oak, Northwest SA, New Braunfels, Boerne and Fair Oaks Ranch.",
   keywords: [
     'san antonio commercial real estate markets',
     'san antonio commercial submarkets',
@@ -108,8 +108,10 @@ export default function MarketsHubPage() {
       <Header />
       <main className="min-h-screen pt-20">
         {/* Hero */}
-        <section className="bg-primary py-16 sm:py-20 text-white">
-          <Container>
+        <section className="bg-primary py-16 sm:py-20 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <p className="overline mb-3 text-gold flex items-center gap-2">
               <MapPin className="h-3.5 w-3.5" /> San Antonio · Texas Hill Country · Submarket Guide
             </p>

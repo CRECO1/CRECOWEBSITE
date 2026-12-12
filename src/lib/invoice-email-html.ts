@@ -11,7 +11,8 @@
  * you change the email's appearance, change it here.
  */
 
-import { formatMoney, formatDate, type Invoice } from './invoices';
+import { cardFeeOn } from './card-fee';
+import { formatMoney, formatDate, amountToPrint, type Invoice } from './invoices';
 import { escapeHtml } from './sanitize';
 
 export interface InvoiceEmailHtmlOptions {
@@ -35,11 +36,11 @@ export function buildInvoiceEmailHtml({ invoice, message, viewUrl, copyOf }: Inv
   const viewBlock = viewUrl
     ? `<p style="margin:16px 0"><a href="${escapeHtml(viewUrl)}" style="display:inline-block;background:#ffffff;color:#1A1A1A;padding:11px 20px;border-radius:8px;font-weight:700;text-decoration:none;border:1px solid #1A1A1A">View invoice online</a></p>`
     : '';
-  const payLinkBlock = invoice.stripe_payment_link_url
+  const payLinkBlock = invoice.stripe_payment_link_url && !(cardFeeOn() && viewUrl)
     ? `<p style="margin:16px 0"><a href="${escapeHtml(invoice.stripe_payment_link_url)}" style="display:inline-block;background:#1A1A1A;color:#C9A962;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none">Pay online →</a></p>`
     : '';
 
-  const safeTotal = escapeHtml(formatMoney(invoice.total));
+  const safeTotal = escapeHtml(formatMoney(amountToPrint(invoice)));
   const safeIssue = escapeHtml(formatDate(invoice.issue_date));
   const safeDue = escapeHtml(formatDate(invoice.due_date));
   const safeNumber = escapeHtml(invoice.invoice_number);
@@ -98,14 +99,19 @@ export function buildInvoiceEmailPreview({
   subject,
   message,
   fromEmail = 'CRECO <noreply@crecotx.com>',
+  extraAttachments = [],
 }: {
   invoice: Invoice;
   subject: string;
   message: string;
   fromEmail?: string;
+  /** File names sent with the invoice PDF (W-9, per-invoice PDFs). */
+  extraAttachments?: string[];
 }): string {
-  // Preview shows the button exactly as it will appear (the link itself is signed per recipient at send time).
-  const bodyHtml = buildInvoiceEmailHtml({ invoice, message, viewUrl: 'https://www.crecotx.com/inv/preview' });
+  // The real "View invoice online" link is signed per recipient at send time. A saved invoice gets an admin-only
+  // stand-in that shows the same page without counting as the client viewing it.
+  const viewUrl = invoice.id ? `/api/invoices/${invoice.id}/customer-view` : 'https://www.crecotx.com/inv/preview';
+  const bodyHtml = buildInvoiceEmailHtml({ invoice, message, viewUrl });
 
   const safeFrom    = escapeHtml(fromEmail);
   const safeTo      = escapeHtml(invoice.client_email || '(client email)');
@@ -119,12 +125,16 @@ export function buildInvoiceEmailPreview({
   <head>
     <meta charset="utf-8" />
     <title>Email preview</title>
+    <!-- Links open in a new tab: loading them inside this sandboxed frame leaves it blank. -->
+    <base target="_blank" />
     <style>
       body { margin: 0; padding: 0; background: #f5f5f0; font-family: Helvetica, Arial, sans-serif; color: #1A1A1A; }
       .preview-shell { padding: 16px; }
       .preview-header { background: white; padding: 14px 18px; border: 1px solid #E8E5E0; border-radius: 8px 8px 0 0; font-size: 12.5px; line-height: 1.5; }
       .preview-header strong { color: #525252; display: inline-block; width: 70px; }
       .preview-body { background: white; padding: 24px 24px 32px; border: 1px solid #E8E5E0; border-top: 0; border-radius: 0 0 8px 8px; }
+      /* An unsaved invoice has no online page yet. */
+      a[href$="/inv/preview"] { pointer-events: none; cursor: default; }
       .attachment-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: #FAFAF8; border: 1px solid #E8E5E0; border-radius: 999px; font-size: 11px; color: #525252; }
     </style>
   </head>
@@ -134,7 +144,7 @@ export function buildInvoiceEmailPreview({
         <div><strong>From</strong> ${safeFrom}</div>
         <div><strong>To</strong> ${safeTo}</div>${ccRow}
         <div><strong>Subject</strong> <span style="color:#1A1A1A;font-weight:600">${safeSubject}</span></div>
-        <div style="margin-top:6px"><strong>Attached</strong> <span class="attachment-chip">📎 ${safePdf}</span></div>
+        <div style="margin-top:6px"><strong>Attached</strong> <span class="attachment-chip">📎 ${safePdf}</span>${extraAttachments.map(n => ` <span class="attachment-chip">📎 ${escapeHtml(n)}</span>`).join('')}</div>
       </div>
       <div class="preview-body">
         ${bodyHtml}

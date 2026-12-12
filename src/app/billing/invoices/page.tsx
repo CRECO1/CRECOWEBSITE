@@ -27,6 +27,8 @@ import {
 import { ModalBase } from '@/components/ui/ModalBase';
 import { useToast } from '@/components/billing/Toast';
 import { logActivity } from '@/lib/activity-log';
+import { turnOffPaymentLink, restorePaymentLink } from '@/lib/turn-off-payment-link';
+import { backToDraftIfNeverSent } from '@/lib/invoice-draft';
 import {
   addSavedView, readSavedViews, removeSavedView, type SavedView,
 } from '@/lib/saved-views';
@@ -134,6 +136,7 @@ export default function InvoicesListPage() {
             .update({ deleted_at: null })
             .eq('id', targetId);
           if (e) return;
+          await restorePaymentLink(targetId, targetLabel);
           logActivity({
             action: 'restored',
             entity_type: 'invoice',
@@ -256,33 +259,34 @@ export default function InvoicesListPage() {
   }
 
   /**
-   * Bulk-mark-paid. Stripe links can't be deactivated in a single SQL update
-   * (they're per-invoice API calls), so we iterate and fire deactivation in
-   * parallel after the DB writes land. Failures don't block — they're
-   * counted and surfaced as "X failed" in the result banner.
+   * Bulk-mark-paid. Records a payment for what is still owed, the same as marking one invoice paid, so that Reopen,
+   * credits and later payments all work from the same ledger. Paid and void invoices are skipped. Stripe links are
+   * turned off one invoice at a time after the write; a link that could not be turned off is named in a dialog.
    */
   async function applyBulkPaid() {
     setBulkBusy(true);
-    const ids = Array.from(selected);
-    const now = `${bulkDate}T12:00:00.000Z`;
     let updated = 0;
     let failed = 0;
-    for (const inv of filtered.filter(i => ids.includes(i.id))) {
-      const { error: e } = await supabase
-        .from('invoices')
-        .update({
-          status: 'paid',
-          paid_at: now,
-          paid_method: bulkMethod,
-          paid_amount: inv.total,
-        })
-        .eq('id', inv.id);
-      if (e) { failed++; continue; }
-      updated++;
-      if (inv.stripe_payment_link_url) {
-        fetch(`/api/invoices/${inv.id}/deactivate-payment-link`, { method: 'POST' })
-          .catch(err => console.warn('Payment link deactivation failed:', err));
+    for (const inv of filtered.filter(i => selected.has(i.id) && i.status !== 'void' && i.status !== 'paid')) {
+      const owed = balanceDue(inv);
+      // The ledger never reclassifies a draft, so take it out of draft before recording the money.
+      const wasDraft = inv.status === 'draft';
+      const first = owed > 0
+        ? (wasDraft ? await supabase.from('invoices').update({ status: 'sent' }).eq('id', inv.id) : { error: null })
+        : await supabase.from('invoices').update({ status: 'paid', paid_at: `${bulkDate}T12:00:00.000Z`, paid_method: bulkMethod }).eq('id', inv.id);
+      if (first.error) { failed++; continue; }
+      if (owed > 0) {
+        const { error: e } = await supabase.from('invoice_payments').insert({
+          workspace_id: inv.workspace_id, invoice_id: inv.id, amount: owed, method: bulkMethod, paid_at: bulkDate, source: 'manual',
+        });
+        if (e) {
+          if (wasDraft) await backToDraftIfNeverSent(inv.id);
+          failed++;
+          continue;
+        }
       }
+      updated++;
+      await turnOffPaymentLink(inv.id, inv.invoice_number);
     }
     // Refresh the list
     const reloadQ = supabase
@@ -311,7 +315,9 @@ export default function InvoicesListPage() {
         .from('invoices')
         .update({ status: 'void' })
         .eq('id', inv.id);
-      if (e) failed++; else updated++;
+      if (e) { failed++; continue; }
+      updated++;
+      await turnOffPaymentLink(inv.id, inv.invoice_number);
     }
     if (skipped > 0) {
       console.info(`[bulk-void] Skipped ${skipped} already-void invoice${skipped !== 1 ? 's' : ''}.`);
@@ -334,6 +340,12 @@ export default function InvoicesListPage() {
   );
   const selectedTotal = useMemo(
     () => selectedRows.reduce((s, i) => s + Number(i.total), 0),
+    [selectedRows],
+  );
+
+  // What bulk "Mark paid" will actually record: paid and void ones are skipped, part payments come off.
+  const selectedOwed = useMemo(
+    () => selectedRows.filter(i => i.status !== 'void' && i.status !== 'paid').reduce((s, i) => s + balanceDue(i), 0),
     [selectedRows],
   );
 
@@ -876,7 +888,7 @@ export default function InvoicesListPage() {
                     Mark {selected.size} invoice{selected.size !== 1 ? 's' : ''} paid
                   </h2>
                   <p className="text-caption text-foreground-muted">
-                    Total: {formatMoney(selectedTotal)}
+                    To record: {formatMoney(selectedOwed)}
                   </p>
                 </div>
               </div>
@@ -887,7 +899,7 @@ export default function InvoicesListPage() {
 
             <div className="px-6 py-5 space-y-4">
               <p className="text-body-sm text-foreground-muted">
-                Each invoice will be marked paid for its full total. Payment date and method below apply to all.
+                Each invoice will be marked paid for what is still owed; paid and void ones are skipped. Payment date and method below apply to all.
                 For mixed methods or partial payments, mark them individually.
               </p>
 
@@ -970,7 +982,7 @@ export default function InvoicesListPage() {
             </div>
             <div className="px-6 py-5 space-y-3">
               <p className="text-body-sm text-foreground-muted">
-                Voids are reversible — you can reopen any voided invoice later. Stripe payment links (if any) will be deactivated separately.
+                Voids are reversible — you can reopen any voided invoice later. Their payment links are turned off.
               </p>
               <ul className="text-caption text-primary space-y-0.5 max-h-40 overflow-y-auto rounded-lg bg-background-cream border border-border p-3">
                 {selectedRows.map(r => (

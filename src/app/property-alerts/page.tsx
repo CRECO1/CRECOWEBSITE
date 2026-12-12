@@ -7,9 +7,9 @@ import { PropertyAlertsForm } from '@/components/forms/PropertyAlertsForm';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { breadcrumbList, webPage } from '@/lib/schema';
 export const metadata: Metadata = {
-  title: 'San Antonio & Hill Country Commercial Property Alerts | CRECO',
+  title: 'San Antonio Commercial Property Alerts | CRECO',
   description:
-    'Get alerts when a San Antonio or Hill Country commercial property matching your filters is listed with CRECO — retail, industrial, office, flex, and land. Free, no obligation.',
+    'Get alerts when a San Antonio or Hill Country commercial property matching your filters is listed with CRECO. Free, no obligation.',
   keywords: [
     'san antonio commercial property alerts',
     'commercial real estate alerts san antonio',
@@ -25,7 +25,7 @@ const VALUE_PROPS = [
   {
     icon: BellRing,
     title: 'New listings as they go live',
-    body: 'We email you when a matching commercial property goes live on the CRECO inventory — often before it hits LoopNet or Crexi.',
+    body: 'We email you when a matching commercial property goes live on the CRECO inventory — often before it reaches the wider market.',
   },
   {
     icon: Filter,
@@ -49,15 +49,17 @@ export default function PropertyAlertsPage() {
     <>
       <JsonLd
         data={[
-          webPage('WebPage', '/property-alerts', 'San Antonio & Hill Country Commercial Property Alerts | CRECO', 'Get alerts when a San Antonio or Hill Country commercial property matching your filters is listed with CRECO — retail, industrial, office, flex, and land. Free, no obligation.'),
+          webPage('WebPage', '/property-alerts', 'San Antonio Commercial Property Alerts | CRECO', 'Get alerts when a San Antonio or Hill Country commercial property matching your filters is listed with CRECO. Free, no obligation.'),
           breadcrumbList([{ name: 'Property Alerts', path: '/property-alerts' }]),
         ]}
       />
       <Header />
       <main className="min-h-screen pt-20">
         {/* Hero */}
-        <section className="bg-primary py-16 sm:py-20 text-white">
-          <Container>
+        <section className="bg-primary py-16 sm:py-20 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="max-w-3xl">
               <p className="overline mb-3 text-gold">San Antonio &amp; Hill Country Property Alerts</p>
               <h1 className="font-heading text-display-md sm:text-display-lg font-bold mb-4">

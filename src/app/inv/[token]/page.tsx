@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { formatMoney, formatDate, type Invoice, type InvoiceLineItem } from '@/lib/invoices';
 import { verifyInvoiceView } from '@/lib/invoice-view-token';
 import InvoiceActions from './InvoiceActions';
+import { cardFeeOn } from '@/lib/card-fee';
 
 /**
  * /inv/[token] — the invoice a recipient opens from "View invoice online" in the email.
@@ -14,8 +15,9 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = { title: 'Your invoice | CRECO', robots: 'noindex,nofollow' };
 
-export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { token } = await params;
+  const quiet = (await searchParams).preview === '1';
   const claim = verifyInvoiceView(token);
   if (!claim) notFound();
 
@@ -31,7 +33,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
 
   const inv = invoice as unknown as Invoice;
   const paid = inv.status === 'paid';
-  const due = Math.max(0, Number(inv.total) - Number(inv.paid_amount ?? 0) - Number(inv.credited_amount ?? 0));
+  const voided = inv.status === 'void'; // cancelled: nothing owed, nothing to pay
+  const due = voided ? 0 : Math.max(0, Number(inv.total) - Number(inv.paid_amount ?? 0) - Number(inv.credited_amount ?? 0));
   const cell: React.CSSProperties = { padding: '8px 12px', border: '1px solid #E8E5E0' };
 
   return (
@@ -47,7 +50,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
 
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 18 }}>
           <tbody>
-            <tr><td style={{ ...cell, background: '#FAFAF8' }}><strong>Status</strong></td><td style={cell}>{paid ? 'Paid — thank you!' : inv.status === 'overdue' ? 'Overdue' : 'Awaiting payment'}</td></tr>
+            <tr><td style={{ ...cell, background: '#FAFAF8' }}><strong>Status</strong></td><td style={cell}>{voided ? 'Void — this invoice was cancelled' : paid ? 'Paid — thank you!' : inv.status === 'overdue' ? 'Overdue' : 'Awaiting payment'}</td></tr>
             <tr><td style={{ ...cell, background: '#FAFAF8' }}><strong>{paid ? 'Total' : 'Amount due'}</strong></td><td style={{ ...cell, fontSize: 18, color: '#9A7B2F', fontWeight: 700 }}>{formatMoney(paid ? Number(inv.total) : due)}</td></tr>
             <tr><td style={{ ...cell, background: '#FAFAF8' }}><strong>Due date</strong></td><td style={cell}>{formatDate(inv.due_date)}</td></tr>
           </tbody>
@@ -71,11 +74,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
           </table>
         )}
 
-        <InvoiceActions token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0} />
+        <InvoiceActions quiet={quiet} token={token} payUrl={inv.stripe_payment_link_url} showPay={!paid && due > 0}
+          cardKey={cardFeeOn() && inv.status !== 'void' ? process.env.STRIPE_PUBLISHABLE_KEY : null} />
 
-        {inv.payment_terms && <p style={{ color: '#525252', fontSize: 14 }}>{inv.payment_terms}</p>}
+        {!voided && inv.payment_terms && <p style={{ color: '#525252', fontSize: 14 }}>{inv.payment_terms}</p>}
         <p style={{ margin: '20px 0 0', color: '#525252', fontSize: 14 }}>
-          Mail a check to: CRECO — Commercial Real Estate Company, 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015.<br />
+          {voided ? 'Please do not send payment for this invoice.' : 'Mail a check to: CRECO — Commercial Real Estate Company, 8000 Fair Oaks Pkwy, Suite 100, Fair Oaks Ranch, TX 78015.'}<br />
           Questions? Reply to the email or call <a href="tel:+12108173443" style={{ color: '#9A7B2F' }}>(210) 817-3443</a>.
         </p>
         <p style={{ color: '#999', fontSize: 11, margin: '22px 0 0' }}>TREC #9014367 · crecotx.com</p>

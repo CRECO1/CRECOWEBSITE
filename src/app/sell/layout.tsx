@@ -9,9 +9,9 @@ import { DEFAULT_OG_IMAGE } from '@/lib/og';
  * property in Texas" / disposition.
  */
 export const metadata: Metadata = {
-  title: 'Sell Your Commercial Property in Texas | CRECO',
+  title: 'Sell Commercial Property in San Antonio & Texas | CRECO',
   description:
-    'Sell your Texas commercial property with a free, no-obligation broker valuation, targeted marketing, sharp negotiation, and 1031-exchange support from CRECO.',
+    'Sell your commercial property in San Antonio or the Hill Country. Broker opinion of value, targeted marketing and negotiation. Call (210) 817-3443.',
   keywords: [
     'sell commercial property texas',
     'sell my commercial building texas',
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/sell' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: 'Sell Your Commercial Property in Texas | CRECO',
+    title: 'Sell Commercial Property in San Antonio & Texas | CRECO',
     description:
       'Full-service disposition brokerage for Texas commercial real estate — broker valuation, targeted marketing, negotiation, and 1031 support. Retail, industrial, office, and investment assets statewide.',
     url: 'https://www.crecotx.com/sell',

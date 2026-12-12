@@ -12,12 +12,20 @@ import { BUSINESS, breadcrumbList, businessRef } from '@/lib/schema';
 
 const SELL_FAQS = [
   {
+    q: 'Who can help me sell my commercial property in San Antonio?',
+    a: `CRECO is a licensed commercial real estate brokerage (TREC #${BUSINESS.trecLicense}) serving San Antonio and the Texas Hill Country. We sell retail centers, office and medical buildings, industrial and warehouse, flex, land and investment property. Call ${BUSINESS.phoneDisplay}.`,
+  },
+  {
+    q: 'How do I find out what my commercial property is worth?',
+    a: 'Ask CRECO for a no-obligation broker opinion of value, typically ready within one to two business days. We look at the property, its rent roll and operating history, and comparable deals. A broker opinion of value is not an appraisal.',
+  },
+  {
     q: 'How do I sell or lease my commercial property in Texas with CRECO?',
-    a: `Request a broker opinion of value on this page or call ${BUSINESS.phoneDisplay}. CRECO tours the property, reviews the rent roll and operating history, benchmarks comparable Texas transactions, and delivers a no-obligation value range and marketing strategy — typically within one to two business days.`,
+    a: `Request a broker opinion of value on this page or call ${BUSINESS.phoneDisplay}. CRECO tours the property, reviews the rent roll and operating history, benchmarks comparable Texas transactions, and delivers a no-obligation value range and marketing strategy.`,
   },
   {
     q: 'How will CRECO market my property?',
-    a: 'Broker book, professional and drone photography, a property website, syndication on CoStar, LoopNet, and Crexi, and direct outreach to qualified buyers and tenants in CRECO\'s Texas owner and broker network — including principals who never search public listings.',
+    a: 'Broker book, professional and drone photography, a property website, targeted exposure through CRECO\'s own channels, and direct outreach to qualified buyers and tenants in CRECO\'s Texas owner and broker network — including principals who never search public listings.',
   },
   {
     q: 'What types of commercial property does CRECO sell and lease for owners?',
@@ -32,7 +40,7 @@ const SELL_FAQS = [
 const STEPS = [
   { number: '01', title: 'Evaluation & Feasibility', description: 'We tour the asset, review rent rolls and operating history, and benchmark against comparable transactions — establishing a defensible value range and, where it matters, whether the deal pencils and what the property\u2019s highest and best use realistically is.' },
   { number: '02', title: 'Positioning Strategy', description: 'We craft the marketing narrative — broker book, property website, drone & professional photography, and a tenant/buyer profile.' },
-  { number: '03', title: 'Targeted Marketing', description: 'CoStar, LoopNet, our principal-broker network, and direct outreach to qualified principals — your asset gets in front of the right eyes.' },
+  { number: '03', title: 'Targeted Marketing', description: 'Our principal-broker network and direct outreach to qualified principals — your asset gets in front of the right eyes.' },
   { number: '04', title: 'Offer Negotiation', description: 'We tee up multiple LOIs when possible, walk you through tradeoffs (price vs. terms vs. certainty), and negotiate aggressively.' },
   { number: '05', title: 'Diligence to Close', description: 'We coordinate with your attorney, accountant, lender, and the buyer\'s diligence team — and we don\'t disappear after the contract is signed.' },
 ];
@@ -71,17 +79,20 @@ export default function SellPage() {
       <Header />
       <main className="min-h-screen pt-20">
         {/* Hero */}
-        <section className="bg-primary py-20 text-white">
-          <Container>
+        <section className="bg-primary py-20 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
               <div>
                 <p className="overline mb-4 text-gold">Dispositions</p>
                 <h1 className="mb-6 font-heading text-display font-bold text-white">
                   Sell Your<br />
-                  <span className="text-gradient-gold">Commercial Property</span>
+                  <span className="text-gradient-gold">Commercial Property</span><br />
+                  in San Antonio
                 </h1>
                 <p className="mb-8 max-w-lg text-body-lg text-white/70">
-                  Feasibility run, priced to real comps, marketed to CRECO&apos;s buyer and investor network, and negotiated through to close.
+                  CRECO sells retail, office, medical, industrial, flex and land in San Antonio, the Hill Country and across Texas. We study feasibility, price to real comps, market to our buyer and investor network and negotiate through closing.
                 </p>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                   <Button size="lg" asChild>
@@ -93,10 +104,10 @@ export default function SellPage() {
 
               <div className="grid grid-cols-2 gap-5">
                 {STATS.map(({ icon: Icon, value, label }) => (
-                  <div key={label} className="rounded-xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-sm">
+                  <div key={label} className="rounded-xl border border-white/10 bg-white/5 p-4 sm:p-6 text-center backdrop-blur-sm">
                     <Icon className="mx-auto mb-3 h-8 w-8 text-gold" />
-                    <div className="font-heading text-display-sm font-bold text-white">{value}</div>
-                    <div className="mt-1 text-caption uppercase tracking-wider text-white/50">{label}</div>
+                    <div className="font-heading text-body-lg sm:text-heading-sm font-bold text-white">{value}</div>
+                    <div className="mt-1 text-caption uppercase tracking-wider text-white/70">{label}</div>
                   </div>
                 ))}
               </div>
@@ -145,7 +156,7 @@ export default function SellPage() {
                   {[
                     'Professional photography, drone, and broker-grade marketing materials',
                     'Custom property website and broker book for every listing',
-                    'CoStar, LoopNet, and direct principal outreach included',
+                    'Direct principal outreach and our broker network included',
                     'Quarterly market updates and quarterly tenant retention check-ins',
                     'Tenant- and owner-side fluency across office, industrial, retail, and land',
                     'Principal-level attention from contract to close',

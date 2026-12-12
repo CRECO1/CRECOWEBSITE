@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWorkspaceAdmin } from '@/lib/api-auth';
 import { clampString, MAX_LEN } from '@/lib/sanitize';
-import { deactivatePaymentLink, isStripeConfigured } from '@/lib/stripe';
+import { syncInvoicePaymentLink } from '@/lib/payment-link-sync';
 
 /**
  * PATCH /api/plaid/transactions/[id]
@@ -125,7 +125,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
    * Side effects (in order):
    *   1. UPDATE invoices SET status='paid' ...
    *   2. UPDATE bank_transactions SET status='reconciled', reconciled_invoice_id
-   *   3. Deactivate the Stripe Payment Link if any (best-effort)
+   *   3. Match its Stripe Payment Link to the new balance (best-effort)
    *
    * The invoice's paid_amount uses the txn's absolute amount (which may
    * exceed the invoice total if the deposit covers fees) and paid_at uses
@@ -202,28 +202,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: tErr.message }, { status: 500 });
     }
 
-    // 3. Deactivate Stripe payment link inline. The previous version did a
-    //    server-to-server fetch to /api/invoices/[id]/deactivate-payment-link
-    //    which silently returned 401 because the operator's session cookies
-    //    don't propagate on internal fetches — net effect: invoice was
-    //    marked paid but the Stripe link stayed live, exposing a
-    //    double-payment risk. Calling the lib directly bypasses the broken
-    //    self-auth path. Failures stay non-fatal but now surface in logs.
-    if (inv.stripe_payment_link_url) {
-      try {
-        if (isStripeConfigured()) {
-          await deactivatePaymentLink(inv.stripe_payment_link_url);
-        }
-        await supabase
-          .from('invoices')
-          .update({ stripe_payment_link_url: null })
-          .eq('id', invoiceId);
-      } catch (err) {
-        console.warn('[apply_to_invoice] Stripe link deactivation failed (continuing):', err);
-      }
+    // 3. Bring the payment link in line with what is now owed (off when paid in full, a new one after a part
+    //    payment). Called directly rather than through our own route, which would not receive the session.
+    let linkStillOn = false;
+    let linkReplaced = false;
+    try {
+      const synced = await syncInvoicePaymentLink(supabase, invoiceId);
+      linkReplaced = synced.result === 'replaced' && synced.sent;
+    } catch (err) {
+      linkStillOn = true;
+      console.warn('[apply_to_invoice] payment link update failed (continuing):', err);
     }
 
-    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount });
+    return NextResponse.json({ ok: true, invoice_id: invoiceId, applied_amount: paidAmount, link_still_on: linkStillOn, link_replaced: linkReplaced });
   }
 
   if (action === 'reconcile') {

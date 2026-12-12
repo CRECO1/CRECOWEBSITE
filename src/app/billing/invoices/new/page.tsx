@@ -258,13 +258,21 @@ function NewInvoicePageInner() {
   // Live email preview HTML — wraps the shared body renderer with a
   // simulated inbox header (From / To / Subject / Attachment chip) so
   // the admin sees exactly what the client receives.
+  // The workspace W-9 goes out with every invoice, so the preview lists it too.
+  const [previewW9, setPreviewW9] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from('invoice_settings').select('w9_storage_path, w9_filename').eq('workspace_id', workspace.id).maybeSingle()
+      .then(({ data }) => setPreviewW9(data?.w9_storage_path ? (data.w9_filename || 'W-9.pdf') : null));
+  }, [workspace.id]);
+
   const previewHtml = useMemo(
     () => buildInvoiceEmailPreview({
       invoice: previewInvoice,
       subject: emailSubject,
       message: emailMessage,
+      extraAttachments: previewW9 ? [previewW9] : [],
     }),
-    [previewInvoice, emailSubject, emailMessage],
+    [previewInvoice, emailSubject, emailMessage, previewW9],
   );
 
   function updateItem(i: number, patch: Partial<typeof DEFAULT_LINE>) {

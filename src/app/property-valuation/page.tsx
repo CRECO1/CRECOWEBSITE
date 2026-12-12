@@ -5,6 +5,7 @@ import { ArrowRight, Phone, ShieldCheck, TrendingUp, Calculator, Building2 } fro
 import { Header, Footer } from '@/components/layout';
 import { Container } from '@/components/ui/Container';
 import { CapRateTable } from '@/components/marketing/CapRateTable';
+import { ValueEstimator } from '@/components/marketing/ValueEstimator';
 import { PropertyValuationForm } from '@/components/forms/PropertyValuationForm';
 import { BrokerTrustLine } from '@/components/marketing/BrokerCard';
 import { PRIMARY_BROKER } from '@/lib/broker';
@@ -16,9 +17,9 @@ import { jsonLd } from '@/lib/jsonLd';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { breadcrumbList } from '@/lib/schema';
 export const metadata: Metadata = {
-  title: "What's My Commercial Property Worth? | CRECO",
+  title: 'Commercial Property Valuation in Texas | Free Report | CRECO',
   description:
-    "What's your commercial property worth? Leave your name, email and the property address and get a free Broker Opinion of Value from CRECO's broker — San Antonio & the Texas Hill Country.",
+    "What's your commercial property worth? Get a free commercial real estate valuation report: a cap-rate-based value range prepared by CRECO's broker for San Antonio & the Texas Hill Country.",
   keywords: [
     'commercial property valuation texas',
     'what is my commercial property worth',
@@ -34,9 +35,9 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.crecotx.com/property-valuation' },
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: "What's My Commercial Property Worth? | CRECO",
+    title: 'Commercial Property Valuation in Texas | Free Report | CRECO',
     description:
-      'Get an instant preliminary valuation for your Texas commercial property — industrial, retail, office, flex. Free, no obligation.',
+      'Request a cap-rate-based valuation for your Texas commercial property — industrial, retail, office, flex.',
     url: 'https://www.crecotx.com/property-valuation',
     type: 'website',
   },
@@ -51,12 +52,12 @@ const HOW_IT_WORKS = [
   {
     icon: TrendingUp,
     title: 'See where you stand',
-    body: "Leased properties get an instant cap-rate range on the spot. Owner-occupied, vacant and land get the value drivers for their market.",
+    body: "Leased properties get a preliminary cap-rate range. Owner-occupied, vacant and land get the value drivers for their market.",
   },
   {
     icon: Building2,
-    title: 'Zack sends the real number',
-    body: "Zachary A. Stovall, CRECO's broker/owner, prepares your Broker Opinion of Value from actual comparable sales — usually the same business day. No charge, no obligation.",
+    title: 'Zack reviews it personally',
+    body: "Zachary A. Stovall, CRECO's broker/owner, prepares your Broker Opinion of Value from actual comparable sales. We confirm scope and timing with you first.",
   },
 ];
 
@@ -84,8 +85,8 @@ const FAQS: { q: string; a: string }[] = [
     a: "These are CRECO estimates, not figures from a third-party data service. As a rough 2026 guide for stabilized Texas assets we work with: industrial and multi-tenant retail generally around 6.5–8.5%, single-tenant net-lease depending heavily on tenant credit and remaining term, and Class B office wider at roughly 8–10.5%. Value-add, distressed, or special-use properties trade outside these bands. The tool applies these ranges by property type and submarket tier — the right cap rate for your specific asset still depends on lease structure and condition.",
   },
   {
-    q: 'How accurate is an instant online valuation versus a broker appraisal?',
-    a: "An instant range is a directional starting point — it tells you whether your asset is roughly where you think it is. It can't see your actual lease terms, tenant credit, deferred maintenance, recent comparable sales, or current buyer demand, all of which routinely move the number 10–20% either way. A full broker valuation or formal appraisal accounts for those. Use the instant range to ground the conversation, not to set a list price.",
+    q: 'How accurate is an online valuation range versus a broker appraisal?',
+    a: "An online range is a directional starting point — it tells you whether your asset is roughly where you think it is. It can't see your actual lease terms, tenant credit, deferred maintenance, recent comparable sales, or current buyer demand, all of which routinely move the number 10–20% either way. A full broker valuation or formal appraisal accounts for those. Use the range to ground the conversation, not to set a list price.",
   },
   {
     q: 'What information do I need to value my commercial property?',
@@ -100,8 +101,20 @@ const FAQS: { q: string; a: string }[] = [
     a: "Submarket is one of the biggest value levers. The same building supports a different price in a primary submarket (strong demand, lower cap rates) than in a secondary or tertiary one. Texas metros each have their own dynamics — Class A office in Stone Oak or the Domain prices very differently from Class B space downtown. The tool asks for a submarket tier so the estimate reflects that.",
   },
   {
-    q: 'Is the valuation free, and what happens after?',
-    a: "Yes — completely free, with no obligation. Tell us about the property and where to send it; Zachary A. Stovall, CRECO's broker/owner, prepares a Broker Opinion of Value from comparable sales (and, if you want, a walkthrough). Leased properties also get an instant preliminary range on the spot.",
+    q: 'How do I value commercial land?',
+    a: "Land has no income to capitalize, so it is valued by the sales-comparison approach: recent sales of similar parcels, adjusted for size, zoning and entitlements, utilities, frontage and access, and how close the growth path is. Price per acre or per square foot of comparable sales is the usual yardstick. A cap rate does not apply, which is why the calculator above covers income-producing property only.",
+  },
+  {
+    q: 'Can I look up the value of a commercial property by address?',
+    a: "County appraisal districts publish an assessed value by address, but it is a tax figure, not a market price, and it often differs from what a buyer would pay. A market value comes from comparable sales and, for leased property, the income it produces. Send us the address and we will prepare a broker opinion of value from comps.",
+  },
+  {
+    q: 'How is price per square foot used to value commercial real estate?',
+    a: "Price per square foot is a quick cross-check, not a method on its own. Compare it with recent sales of similar buildings in the same submarket. It misses lease terms, tenant credit and condition, so two buildings at the same price per foot can have very different values. The income approach is the primary method for leased property, and price per square foot confirms it.",
+  },
+  {
+    q: 'What happens after I submit my property?',
+    a: "Tell us about the property and where to send it. Zachary A. Stovall, CRECO's broker/owner, reviews it and follows up personally about a Broker Opinion of Value built from comparable sales (and, if you want, a walkthrough). Timing and any fee depend on the information we need to build it out.",
   },
 ];
 
@@ -123,29 +136,34 @@ export default function PropertyValuationPage() {
       <Header />
       <main className="min-h-screen pt-20">
         {/* Hero */}
-        <section className="bg-primary py-16 sm:py-20 text-white">
-          <Container>
+        <section className="bg-primary py-10 sm:py-12 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="max-w-3xl">
-              <p className="overline mb-3 text-gold">Free Preliminary Valuation</p>
-              <h1 className="font-heading text-display-md sm:text-display-lg font-bold mb-5 leading-tight">
+              <p className="overline mb-3 text-gold">Property Valuation</p>
+              <h1 className="font-heading text-display-md sm:text-display-lg font-bold mb-4 sm:mb-5 leading-tight">
                 What's your Texas commercial property worth?
               </h1>
               <p className="text-body-lg text-white/70 leading-relaxed mb-4 max-w-2xl">
-                Leave your name, email and the property address and get a free Broker Opinion of Value — real comparable sales, not a tax-roll guess.
+                Leave your name, email and the property address and get a Broker Opinion of Value — real comparable sales, not a tax-roll guess.
               </p>
-              <p className="text-body text-white/60 leading-relaxed max-w-2xl">
-                Prepared personally by Zachary A. Stovall, CRECO&apos;s broker/owner. Free, no obligation.
+              <p className="mt-5 text-body text-white/80">
+                Prefer to talk?{' '}
+                <a href="sms:+12108173443" className="font-semibold text-gold underline-offset-4 hover:underline">Text</a>
+                {' '}or{' '}
+                <a href="tel:+12108173443" className="font-semibold text-gold underline-offset-4 hover:underline">call (210) 817-3443</a>
               </p>
             </div>
           </Container>
         </section>
 
         {/* Form + sidebar */}
-        <section className="section-luxury bg-background-cream">
+        <section className="section-luxury !pt-6 sm:!pt-16 bg-background-cream">
           <Container>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
               <div className="lg:col-span-2">
-                <div className="rounded-2xl bg-white shadow-card p-7 sm:p-10">
+                <div id="valuation-form" className="rounded-2xl bg-white shadow-card p-5 sm:p-10 scroll-mt-28">
                   <p className="overline mb-3">Your property</p>
                   <h2 className="font-heading text-heading-xl font-bold text-primary mb-2">Tell us about it.</h2>
                   <p className="text-body text-foreground-muted mb-5">
@@ -214,6 +232,8 @@ export default function PropertyValuationPage() {
 
         {/* FAQ — answer-first content mirroring the FAQPage schema (indexable +
             AI-citable), targeting commercial-property-valuation search intent. */}
+        <ValueEstimator />
+
         <CapRateTable />
 
         <section className="section-luxury bg-background-cream" id="faq" aria-labelledby="val-faq-heading">
@@ -253,7 +273,7 @@ export default function PropertyValuationPage() {
                 Get a full broker valuation — no obligation.
               </h2>
               <p className="text-body-lg text-white/70 leading-relaxed mb-8">
-                The preliminary number is a starting point. A full broker valuation includes a property walkthrough, comp analysis, lease review, condition adjustments, and market-timing recommendations. Free for property owners considering disposition or 1031 exchange.
+                The preliminary number is a starting point. A full broker valuation includes a property walkthrough, comp analysis, lease review, condition adjustments, and market-timing recommendations.
               </p>
               <div className="flex flex-wrap justify-center gap-4">
                 <Link
