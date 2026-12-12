@@ -15,8 +15,8 @@ import { Header, Footer } from '@/components/layout';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Breadcrumbs } from '@/components/marketing/Breadcrumbs';
-import { getSubmarketBySlug, getListingsBySubmarket } from '@/lib/supabase';
-import { formatSqft, formatLeaseRate, formatPrice, transactionLabel, propertyTypeLabel } from '@/lib/utils';
+import { getSubmarketBySlug, getListingsBySubmarket, getSubmarkets } from '@/lib/supabase';
+import { callForPriceText, sizeSummary, formatSqft, formatLeaseRate, formatPrice, transactionLabel, propertyTypeLabel } from '@/lib/utils';
 import { BUSINESS_ID } from '@/lib/schema';
 import { NoListingsCTA } from '@/components/listings/NoListingsCTA';
 import {
@@ -25,6 +25,13 @@ import {
 } from '@/lib/submarket-content';
 
 interface Props { params: Promise<{ slug: string }> }
+
+// Pre-render every submarket so the page is served from the CDN cache (revalidated by the
+// 30-min window above) instead of being rebuilt on each visit.
+export async function generateStaticParams() {
+  const all = await getSubmarkets().catch(() => []);
+  return all.map(s => ({ slug: s.slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -395,9 +402,9 @@ export default async function SubmarketDetailPage({ params }: Props) {
                           ? formatPrice(listing.sale_price)
                           : listing.lease_rate
                             ? formatLeaseRate(listing.lease_rate, listing.lease_rate_basis)
-                            : 'Contact for pricing'}
+                            : callForPriceText(listing.transaction_type)}
                       </p>
-                      <p className="text-caption text-foreground-muted border-t border-border pt-3">{formatSqft(listing.sqft)}{listing.zoning ? ` · Zoning ${listing.zoning}` : ''}</p>
+                      <p className="text-caption text-foreground-muted border-t border-border pt-3">{[sizeSummary(listing), listing.zoning ? `Zoning ${listing.zoning}` : ''].filter(Boolean).join(' · ')}</p>
                     </div>
                   </Link>
                 ))}

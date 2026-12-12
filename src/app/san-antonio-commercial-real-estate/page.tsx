@@ -160,6 +160,18 @@ export default function SanAntonioPage() {
         ],
         propertyLinks: [
           {
+            label: 'Lytle commercial real estate',
+            href: '/lytle-commercial-real-estate',
+            description:
+              'Small-town Main Street retail and service space on the I-35 corridor southwest of San Antonio, including CRECO-owned The Mill.',
+          },
+          {
+            label: '15033 Main St — Lytle retail for lease',
+            href: '/15033-main-st-lytle',
+            description:
+              '650 SF standalone retail building available in an established multi-tenant center on the I-35 corridor, southwest of San Antonio. Contact for pricing.',
+          },
+          {
             label: 'Industrial / warehouse for lease',
             href: '/san-antonio-industrial-space',
             description:
@@ -195,7 +207,7 @@ export default function SanAntonioPage() {
             { title: 'Landlord / owner representation', href: '/services/leasing-sales', description: 'Listing, marketing, and leasing San Antonio office, medical, retail, and industrial property for owners — CRECO currently markets office, medical, and warehouse space in Northwest, the Medical Center, and Northeast San Antonio.' },
             { title: 'Investment sales', href: '/services/investment-advisory', description: 'Dispositions and acquisitions of San Antonio retail, office, industrial, and income property, including 1031 replacement property for Austin and Houston buyers seeking San Antonio yields.' },
             { title: 'Industrial & flex leasing and sales', href: '/san-antonio-industrial-space', description: 'Warehouse, distribution, and flex space on the Northeast side, the South Side / Toyota corridor, and Schertz / Cibolo along I-35.' },
-            { title: 'Office & medical office leasing and sales', href: '/san-antonio-office-space', description: 'Class A and B office in Stone Oak, Westover Hills, and North Central, and medical office around the South Texas Medical Center.' },
+            { title: 'Office & medical office leasing and sales', href: '/san-antonio-medical-office-space', description: 'Class A and B office in Stone Oak, Westover Hills, and North Central, and medical office around the South Texas Medical Center.' },
             { title: 'Retail, restaurant & land', href: '/san-antonio-retail-space', description: 'Inline, end-cap, and pad-site retail and restaurant space, plus commercial land and development sites across Greater San Antonio and the Hill Country.' },
             { title: 'Site selection', href: '/services/tenant-representation', description: 'Trade-area, labor, traffic, and access analysis for retailers, restaurants, medical users, and distribution operators choosing a San Antonio location.' },
             { title: 'Property management & development', href: '/services/property-management', description: 'Operations and reporting for commercial owners, and development of new projects — CRECO manages and develops its own centers in the metro.' },
@@ -220,7 +232,7 @@ export default function SanAntonioPage() {
           },
           {
             q: 'Who does landlord representation and leasing for property owners in San Antonio?',
-            a: 'CRECO lists and leases San Antonio office, medical office, retail, industrial, and flex property for owners — pricing, marketing (including LoopNet, CoStar, and Crexi syndication), tenant sourcing, and lease negotiation — and currently markets office, medical, and warehouse space in Northwest, the Medical Center, and Northeast San Antonio. It also leases its own centers in the metro.',
+            a: 'CRECO lists and leases San Antonio office, medical office, retail, industrial, and flex property for owners — pricing, marketing (including our broker network and direct outreach), tenant sourcing, and lease negotiation — and currently markets office, medical, and warehouse space in Northwest, the Medical Center, and Northeast San Antonio. It also leases its own centers in the metro.',
           },
           {
             q: 'Can CRECO sell my San Antonio commercial property or land?',

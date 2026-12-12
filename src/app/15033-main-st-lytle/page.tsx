@@ -11,7 +11,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   MapPin, Phone, ArrowRight, Store, Scissors, Coffee, Shirt,
-  Building2, TrendingUp, Users, Sparkles,
+  Building2, TrendingUp, Users, Sparkles, FileText,
 } from 'lucide-react';
 import { Header, Footer } from '@/components/layout';
 import { Container } from '@/components/ui/Container';
@@ -20,6 +20,10 @@ import { BrokerCard } from '@/components/marketing/BrokerCard';
 import { LISTING_DEFAULT_BROKER, getLeadBackup } from '@/lib/broker';
 import { MarketReportCapture } from '@/components/marketing/MarketReportCapture';
 import { PropertyAlertsInline } from '@/components/marketing/PropertyAlertsInline';
+import { TrackedAnchor } from '@/components/analytics/TrackedAnchor';
+
+// Downloadable leasing flyer (PDF) — kept in the property's public folder.
+const FLYER_PDF = '/properties/15033-main-st-lytle/15033-main-st-lytle-for-lease-flyer.pdf';
 
 // ─── Property photos ────────────────────────────────────────────────────
 // 4 site photos compressed from the LoopNet originals (sips -Z 2000
@@ -67,10 +71,11 @@ const SUITES: { unit: string; sf: number; type: 'strip' | 'standalone' }[] = [
   { unit: 'Suite 103', sf: 2100, type: 'strip' },
   { unit: 'Suite 104', sf: 2500, type: 'strip' },
   { unit: 'Suite 105', sf: 2400, type: 'strip' },
-  { unit: 'Standalone building', sf: 650, type: 'standalone' },
+  { unit: 'Standalone building · 15055 Main St', sf: 650, type: 'standalone' },
 ];
 const TOTAL_SF = SUITES.reduce((acc, s) => acc + s.sf, 0);
 const SMALLEST_SUITE = Math.min(...SUITES.map(s => s.sf));
+const SMALLEST_STRIP = Math.min(...SUITES.filter(s => s.type === 'strip').map(s => s.sf));
 const LARGEST_SUITE = Math.max(...SUITES.map(s => s.sf));
 
 // ─── Property + lease specs ──────────────────────────────────────────
@@ -82,8 +87,8 @@ const SPECS: { label: string; value: string }[] = [
   { label: 'Unit count',        value: `${SUITES.length} units (6 in-line suites + 1 standalone)` },
   { label: 'Unit size range',   value: `${SMALLEST_SUITE.toLocaleString()} – ${LARGEST_SUITE.toLocaleString()} SF` },
   { label: 'Lease type',        value: 'NNN (triple net)' },
-  { label: 'Base rent',         value: 'Call for current rates' },
-  { label: 'Availability',      value: 'Contact for currently-available suites' },
+  { label: 'Base rent',         value: 'Contact for pricing' },
+  { label: 'Available now',      value: '2,500 SF in-line space; 650 SF standalone building at 15055 Main St, on the same lot (own entrance and signage)' },
   { label: 'Parking',           value: 'Surface lot on-site' },
   { label: 'Highway access',    value: 'I-35 corridor, walking distance' },
 ];
@@ -141,9 +146,9 @@ const BASE_KEYWORDS = [
 ];
 
 export const metadata: Metadata = {
-  title: '15033 Main St — Retail Space for Lease | Lytle, TX | CRECO',
+  title: '2,500 SF Retail Space for Lease | Lytle, TX | CRECO',
   description:
-    '15033 Main St in Lytle, TX — multi-tenant retail center now leasing on the I-35 corridor in the San Antonio southwest metro.',
+    '2,500 SF in-line retail space for lease at 15033 Main St, Lytle, TX, plus a 650 SF standalone building on the same lot. Contact CRECO for pricing.',
   keywords: BASE_KEYWORDS,
   alternates: { canonical: 'https://www.crecotx.com/15033-main-st-lytle' },
   openGraph: {
@@ -165,7 +170,7 @@ const SCHEMAS = [
     url: PAGE_PATH,
     images: [PHOTOS.heroCorner, PHOTOS.frontWide, PHOTOS.aerial],
     description:
-      `Multi-tenant retail center for lease at 15033 Main St, Lytle, TX 78052 on the I-35 corridor (San Antonio southwest metro): ±${TOTAL_SF.toLocaleString()} SF across 6 in-line suites (${SMALLEST_SUITE.toLocaleString()}–${LARGEST_SUITE.toLocaleString()} SF) plus a 650 SF standalone building, NNN. Five established co-tenants. Owned and leased by CRECO; call for pricing.`,
+      `Multi-tenant retail center for lease at 15033 Main St, Lytle, TX 78052 on the I-35 corridor (San Antonio southwest metro): ±${TOTAL_SF.toLocaleString()} SF across 6 in-line suites (${SMALLEST_STRIP.toLocaleString()}–${LARGEST_SUITE.toLocaleString()} SF) plus a 650 SF standalone building, NNN. A 2,500 SF in-line space and the 650 SF standalone building at 15055 Main St, on the same lot, are available. Five established co-tenants. Owned and leased by CRECO; contact for pricing.`,
   }),
   breadcrumbList([
     { name: 'Listings', path: '/listings' },
@@ -176,11 +181,11 @@ const SCHEMAS = [
 const FAQS = [
   {
     q: 'What retail space is available at 15033 Main St in Lytle, TX?',
-    a: `The center totals ±${TOTAL_SF.toLocaleString()} SF: six in-line suites from ${SMALLEST_SUITE.toLocaleString()} to ${LARGEST_SUITE.toLocaleString()} SF plus a 650 SF standalone building. Suite availability changes — call CRECO at (210) 817-3443 for which units are open now.`,
+    a: `The center totals ±${TOTAL_SF.toLocaleString()} SF: six in-line suites from ${SMALLEST_STRIP.toLocaleString()} to ${LARGEST_SUITE.toLocaleString()} SF plus a 650 SF standalone building. A 2,500 SF in-line space is available, as is the 650 SF standalone building at 15055 Main St, on the same lot. Call CRECO at (210) 817-3443 about either.`,
   },
   {
     q: 'What is the rent at 15033 Main St, Lytle?',
-    a: 'Leases are NNN (triple net). Base rent is quoted per suite — contact CRECO at (210) 817-3443 or info@crecotx.com for current rates.',
+    a: 'Leases are NNN (triple net). Contact CRECO at (210) 817-3443 or info@crecotx.com for pricing.',
   },
   {
     q: 'Who are the current tenants at 15033 Main St?',
@@ -232,14 +237,14 @@ export default function LytleMainStPage() {
               <p className="text-body-lg text-white/80 leading-relaxed mb-7 max-w-2xl">
                 A multi-tenant retail center on the I-35 corridor in the San Antonio southwest metro
                 — <strong className="text-white">five active local co-tenants</strong> across daily-needs, F&amp;B, and specialty
-                retail. Owned and operated by CRECO.
+                retail. <strong className="text-gold">Available: a 2,500 SF in-line space, and a 650 SF standalone building at 15055 Main St on the same lot.</strong> Owned and operated by CRECO.
               </p>
               <div className="flex flex-wrap gap-4">
                 <a
                   href="#inquiry"
                   className="inline-flex items-center gap-2 rounded-lg bg-gold px-7 py-3.5 text-body-sm font-bold text-primary hover:bg-gold-light shadow-lg"
                 >
-                  Inquire about a suite <ArrowRight className="h-4 w-4" />
+                  Inquire about available space <ArrowRight className="h-4 w-4" />
                 </a>
                 <a
                   href={PHONE_HREF}
@@ -248,8 +253,30 @@ export default function LytleMainStPage() {
                   <Phone className="h-4 w-4" />
                   {PHONE_DISPLAY}
                 </a>
+                <TrackedAnchor
+                  href={FLYER_PDF}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  event="flyer_downloaded"
+                  params={{ property: '15033-main-st-lytle', surface: 'hero' }}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/30 px-7 py-3.5 text-body-sm font-semibold text-white hover:bg-white/10"
+                >
+                  <FileText className="h-4 w-4" />
+                  Download flyer
+                </TrackedAnchor>
               </div>
             </div>
+          </Container>
+        </section>
+
+        <section className="bg-white border-b border-border">
+          <Container>
+            <p className="py-3 text-body-sm text-foreground-muted">
+              <Link href="/lytle-commercial-real-estate" className="font-semibold text-gold-dark hover:underline">
+                &larr; Lytle commercial real estate
+              </Link>
+              {' '}&middot; the market, submarkets and CRECO&rsquo;s services in Lytle
+            </p>
           </Container>
         </section>
 
@@ -262,7 +289,7 @@ export default function LytleMainStPage() {
                 Now Leasing
               </span>
               <span className="text-body-sm">·</span>
-              <span className="text-body-sm font-medium">Multi-Tenant Retail</span>
+              <span className="text-body-sm font-medium">2,500 SF In-Line + 650 SF Standalone Available</span>
               <span className="text-body-sm">·</span>
               <span className="text-body-sm font-medium">I-35 Corridor</span>
               <span className="text-body-sm">·</span>
@@ -315,12 +342,12 @@ export default function LytleMainStPage() {
             <div className="max-w-2xl mb-10 mx-auto text-center">
               <p className="overline mb-3 text-gold">Suite breakdown</p>
               <h2 className="font-heading text-heading-xl sm:text-display-sm font-bold text-primary leading-tight">
-                Seven units. 800 – 2,500 SF.
+                Seven units. 2,500 SF in-line and 650 SF standalone available.
               </h2>
               <p className="mt-4 text-body text-foreground-muted leading-relaxed">
                 Six in-line suites in the main retail strip plus a small standalone building on the
-                same parcel — different layouts for different concepts. Inquire below for current
-                availability and per-suite specifics.
+                same parcel — different layouts for different concepts. A 2,500 SF in-line space and the 650 SF standalone building at 15055 Main St
+                are available; inquire below for pricing and to schedule a tour.
               </p>
             </div>
             <div className="max-w-3xl mx-auto rounded-2xl bg-background-cream border border-border overflow-hidden">
@@ -348,9 +375,16 @@ export default function LytleMainStPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="font-heading text-body font-bold text-primary tabular-nums shrink-0">
-                    {s.sf.toLocaleString()} SF
-                  </p>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {s.type === 'standalone' && (
+                      <span className="rounded-full bg-gold px-3 py-1 text-caption font-bold uppercase tracking-wide text-primary">
+                        Available now
+                      </span>
+                    )}
+                    <p className="font-heading text-body font-bold text-primary tabular-nums">
+                      {s.sf.toLocaleString()} SF
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>

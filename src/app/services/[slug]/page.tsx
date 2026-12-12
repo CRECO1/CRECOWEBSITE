@@ -1,4 +1,3 @@
-import { TalkToBroker } from '@/components/marketing/TalkToBroker';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { breadcrumbList } from '@/lib/schema';
@@ -86,7 +85,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!service) return {};
 
   return {
-    title: metaTitle(`${service.title} – Texas Commercial Real Estate | CRECO`),
+    title: service.metaTitle ?? metaTitle(`${service.title} – Texas Commercial Real Estate | CRECO`),
     description: metaDescription(service.metaDescription),
     keywords: service.keywords,
     alternates: { canonical: `https://www.crecotx.com/services/${service.slug}` },
@@ -154,14 +153,16 @@ export default async function ServiceDetailPage({ params }: Props) {
         </div>
 
         {/* Hero */}
-        <section className="bg-primary py-16 text-white">
-          <Container>
+        <section className="bg-primary py-16 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="max-w-3xl">
               <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-lg bg-gold text-primary">
                 <Icon className="h-7 w-7" />
               </div>
               <p className="overline mb-3 text-gold">CRECO Services · Texas Commercial Real Estate</p>
-              <h1 className="font-heading text-display font-bold">{service.title}</h1>
+              <h1 className="font-heading text-display font-bold">{service.h1 ?? service.title}</h1>
               <p className="mt-4 text-body-lg text-white/80">{service.heroSubhead}</p>
               {form && (
                 <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -301,7 +302,6 @@ export default async function ServiceDetailPage({ params }: Props) {
           </Container>
         </section>
 
-        {service.slug === 'tenant-representation' && <TalkToBroker surface="tenant-representation" />}
 
         {/* Related Services */}
         {related.length > 0 && (

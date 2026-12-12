@@ -35,7 +35,7 @@ const SERVICES_FAQS = [
 ];
 
 export const metadata: Metadata = {
-  title: 'San Antonio & Hill Country Commercial Real Estate Services | CRECO',
+  title: 'San Antonio Commercial Real Estate Services | CRECO',
   description:
     'Tenant representation, investment advisory, leasing and sales, property management, and development from CRECO, in San Antonio and the Texas Hill Country.',
   keywords: [
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   // social previews than the generic homepage one.
   openGraph: {
     images: [DEFAULT_OG_IMAGE],
-    title: 'San Antonio & Hill Country Commercial Real Estate Services | CRECO',
+    title: 'San Antonio Commercial Real Estate Services | CRECO',
     description:
       'Tenant representation, investment advisory, leasing & sales, property management, and development in San Antonio and the Texas Hill Country.',
     url: 'https://www.crecotx.com/services',
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'San Antonio & Hill Country Commercial Real Estate Services | CRECO',
+    title: 'San Antonio Commercial Real Estate Services | CRECO',
     description:
       'Full-service San Antonio & Hill Country CRE firm — tenant rep, investment advisory, leasing & sales, property management.',
   },
@@ -81,6 +81,10 @@ export interface ServiceContent {
   icon: any;
   title: string;
   shortDescription: string;
+  /** Optional search-result <title>; falls back to the generic service title. */
+  metaTitle?: string;
+  /** Optional page <h1>; falls back to `title`. */
+  h1?: string;
   /** SEO meta description for the detail page */
   metaDescription: string;
   /** Keyword tags for the detail page */
@@ -116,12 +120,15 @@ export const SERVICES: ServiceContent[] = [
     slug: 'tenant-representation',
     icon: Briefcase,
     title: 'Tenant Representation',
+    metaTitle: 'San Antonio Tenant Rep & Representation | CRECO',
+    h1: 'San Antonio Tenant Rep for Commercial Space',
     shortDescription: 'Site selection and lease negotiation for businesses leasing retail, restaurant, office, medical office, industrial, and flex space — one of CRECO\'s full-service lines alongside landlord representation and investment sales.',
-    metaDescription: 'Tenant representation for retail, restaurant, office, medical, industrial, and flex tenants in San Antonio, Fair Oaks Ranch, and the Hill Country — from a full-service brokerage that also represents landlords, owners, and investors.',
+    metaDescription: 'San Antonio tenant rep for office, retail, medical, industrial and flex space. Site search and lease negotiation, typically free to tenants. (210) 817-3443.',
     keywords: [
       'tenant representation texas',
       'commercial tenant rep texas',
       'tenant representation san antonio',
+      'tenant rep san antonio',
       'tenant representation austin',
       'tenant representation houston',
       'tenant representation dallas',
@@ -176,6 +183,10 @@ export const SERVICES: ServiceContent[] = [
         a: 'Across its business, yes — CRECO runs landlord and owner assignments and tenant and buyer assignments at the same time. On one specific transaction, the two sides stay separate by default. If a tenant CRECO represents wants to see a property CRECO also lists for the owner, CRECO discloses that up front, and can act as an intermediary only if both the tenant and the owner authorize it in writing, as Texas law requires. That is a disclosed, mutually consented arrangement — never the default and never silent.',
       },
       {
+        q: 'Who is a tenant rep in San Antonio?',
+        a: 'CRECO is a commercial real estate brokerage that provides tenant representation in San Antonio and the Hill Country. Zack Stovall (Broker) and Brian Blanco (Director of Leasing) help businesses find and negotiate office, retail, medical office, industrial and flex space, including Stone Oak, the Medical Center, Northwest San Antonio, the I-10 corridor, Boerne, Fair Oaks Ranch and New Braunfels. Call (210) 817-3443.',
+      },
+      {
         q: 'How much does tenant representation cost?',
         a: 'Tenant representation in Texas is typically free to the tenant. The landlord pays the tenant rep\'s commission as part of the deal — usually 4-6% of the total lease value, paid 50% on lease execution and 50% on tenant occupancy. This is market convention across virtually every Texas commercial deal. Tenants who try to "save" by going direct to landlord brokers almost always end up paying more in higher rent, smaller TI allowances, and worse renewal terms.',
       },
@@ -184,12 +195,24 @@ export const SERVICES: ServiceContent[] = [
         a: 'Residential agents help families buy houses. Tenant reps are commercial real estate brokers who advocate for tenants in commercial leases. The skill sets, lease structures, market knowledge, and economic stakes are entirely different. CRECO is a licensed Texas commercial brokerage whose team works tenant, landlord, and investment assignments — commercial only, not residential.',
       },
       {
-        q: 'Can I just respond to LoopNet listings myself?',
-        a: 'You can — but you\'ll be at a disadvantage. LoopNet listings are landlord-marketed properties. The landlord\'s broker is incentivized to maximize the landlord\'s outcome, not yours. Even if you have a perfectly fair landlord broker on the other side, you won\'t see the off-market sublease, the building down the street that\'s about to lose a tenant, or the comparable that justifies your aggressive counter. Tenant reps see the full market, not just what\'s publicly listed.',
+        q: 'Can I just respond to online listings myself?',
+        a: 'You can — but you\'ll be at a disadvantage. Online listings are landlord-marketed properties. The landlord\'s broker is incentivized to maximize the landlord\'s outcome, not yours. Even if you have a perfectly fair landlord broker on the other side, you won\'t see the off-market sublease, the building down the street that\'s about to lose a tenant, or the comparable that justifies your aggressive counter. Tenant reps see the full market, not just what\'s publicly listed.',
       },
       {
         q: 'How long does the tenant rep process take?',
         a: 'Typical timeline from engagement to lease execution is 60-120 days, depending on market conditions, your specs, and your decisiveness. Move-in adds another 30-90 days for buildout. Highly specific requirements (cold storage, cleanrooms, specialized restaurant) take longer. Simple flex-industrial or executive-suite leases can close in 30-45 days.',
+      },
+      {
+        q: 'What does a tenant rep broker do?',
+        a: 'A tenant rep broker works for the business leasing the space, not the landlord. That means defining your requirements, surveying the market including space that is not widely advertised, touring and comparing options, drafting the letter of intent, negotiating rent, concessions and lease terms, and coordinating through move-in. The broker advocates for your side of the lease from first search to signing.',
+      },
+      {
+        q: 'Do I need a tenant rep broker to lease commercial space in San Antonio?',
+        a: 'You are not required to use one, and many tenants lease without help. A tenant rep is most useful when the lease is a long commitment, when you are weighing several buildings, or when you do not know what landlords will give on rent, free rent and improvement allowances. Hiring one before you contact a landlord or the landlord\'s broker keeps your negotiating position intact.',
+      },
+      {
+        q: 'When should I start looking for commercial space before my lease ends?',
+        a: 'Earlier than most tenants expect. Surveying the market, touring, negotiating and building out space all take time, and a tenant with little time left has little leverage because moving is no longer a realistic option. Check your lease for the notice date for renewal or termination and work backward from it. Starting a year or more ahead gives you room to compare renewing with relocating.',
       },
       {
         q: 'Do you only work with large tenants?',
@@ -218,11 +241,11 @@ export const SERVICES: ServiceContent[] = [
     intro: [
       'Smart Texas commercial real estate investors don\'t buy on cap rate alone. They buy on a defensible thesis built from current submarket comps, tenant credit analysis, mark-to-market upside, lease rollover risk, capex backlog, and disposition path. CRECO brings that level of underwriting rigor to every engagement, whether you are an entrepreneur evaluating your first acquisition or a family office pacing through your tenth deal.',
       'Our investment advisory practice covers every asset type in San Antonio and the Texas Hill Country. We work with private investors, family offices, real estate operators, and high-net-worth individuals deploying capital in commercial real estate here. Many of our clients have 5 to 50+ property portfolios, and we are deeply engaged in the strategic decisions that compound returns: which assets to hold, which to reposition, when to dispose, where to redeploy 1031 proceeds.',
-      'We also bring deal flow. Through the San Antonio and Hill Country commercial real estate relationships our team has built — owners, brokers, attorneys, lenders, family offices, and operators — our network sees off-market acquisition opportunities that never hit LoopNet, CoStar, or Crexi, including family-office portfolio dispositions, owner-operator retirements, and quiet auction processes. When you engage CRECO as your investment advisor, you tap that network.',
+      'We also bring deal flow. Through the San Antonio and Hill Country commercial real estate relationships our team has built — owners, brokers, attorneys, lenders, family offices, and operators — our network sees off-market acquisition opportunities that never get publicly listed, including family-office portfolio dispositions, owner-operator retirements, and quiet auction processes. When you engage CRECO as your investment advisor, you tap that network.',
     ],
     body: [
       'Acquisition underwriting and pro forma modeling on every property you evaluate',
-      'Market and submarket comp analysis using current local transactions, not stale CoStar data',
+      'Market and submarket comp analysis using current local transactions, not stale third-party data',
       'Tenant credit and lease audit (rent roll review, mark-to-market analysis, expense recovery)',
       '1031 exchange identification within the 45-day window — including up-leg coordination',
       'Coordination with your CPA on tax-driven decisions like 1031 timing',
@@ -284,13 +307,13 @@ export const SERVICES: ServiceContent[] = [
     ],
     heroSubhead: 'Owner-side leasing and sales across every commercial property type in San Antonio and the Texas Hill Country. Institutional-quality marketing, principal-led negotiation, and execution from listing to close.',
     intro: [
-      'Listing a Texas commercial property is not "putting it on LoopNet and waiting." Done well, it\'s a coordinated marketing campaign — broker book, drone photography, custom property website, CoStar / LoopNet / Crexi syndication, direct outreach to qualified principals — combined with disciplined negotiation and diligence management. Done poorly, your property sits on the market for 12 months, signals distress, and trades at a discount.',
+      'Listing a Texas commercial property is not "putting up a sign and waiting." Done well, it\'s a coordinated marketing campaign — broker book, drone photography, custom property website, direct outreach to qualified principals — combined with disciplined negotiation and diligence management. Done poorly, your property sits on the market for 12 months, signals distress, and trades at a discount.',
       'CRECO\'s leasing and sales practice handles owner-side representation across all commercial property types in San Antonio and the Hill Country: retail centers, industrial buildings, office buildings, mixed-use, flex, and land. Whether you\'re leasing up vacant space, listing a stabilized asset for sale, or testing the market — we bring institutional-quality marketing materials, target the right buyer or tenant pool, and negotiate aggressively for your outcome.',
       'Every CRECO listing is worked directly by our team — not handed off to a junior associate. You get senior-level attention from listing day through close, including weekly progress reports, real-time activity tracking, and direct availability for buyer/tenant questions.',
     ],
     body: [
       'Comprehensive marketing materials: broker book, drone photography, professional photo, custom property website, virtual tours',
-      'Listing syndication: CoStar, LoopNet, Crexi, plus our local owner/broker network',
+      'Targeted exposure through our local owner/broker network',
       'Direct outreach campaigns to qualified buyer/tenant pools — including principals who never search public listings',
       'Aggressive offer negotiation: multi-bid tension when possible, walk-away leverage on terms that matter',
       'Diligence coordination from contract through close (or lease execution through delivery)',
@@ -501,8 +524,10 @@ export default function ServicesPage() {
       <Header />
       <main className="min-h-screen pt-20">
         {/* Hero */}
-        <section className="bg-primary py-20 text-white">
-          <Container>
+        <section className="bg-primary py-20 text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-15"
+            style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          <Container className="relative z-10">
             <div className="max-w-3xl">
               <p className="overline mb-4 text-gold">Texas Commercial Real Estate · Services</p>
               <h1 className="font-heading text-display font-bold">
@@ -534,6 +559,7 @@ export default function ServicesPage() {
                 <Link href="/services/tenant-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Tenants <ArrowRight className="h-4 w-4" /></Link>
                 <Link href="/landlord-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Landlords &amp; owners <ArrowRight className="h-4 w-4" /></Link>
                 <Link href="/seller-investor-representation" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Sellers &amp; investors <ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/owner-services" className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-body-sm font-semibold text-primary hover:border-gold">Multi-property owners <ArrowRight className="h-4 w-4" /></Link>
               </div>
             </div>
           </Container>

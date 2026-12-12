@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { visitorGeo } from '@/lib/visitor-geo';
 import type { NextFetchEvent, NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { matchCrawler, logCrawlerHit } from '@/lib/crawler-hits';
@@ -19,7 +20,7 @@ const publicRoutes = ['/manage/login', '/manage/forgot-password', '/manage/reset
 // everything else passes straight through.
 // Datacenter towns whose "visitors" are email security scanners and cloud
 // crawlers, not people (Oct-2026 GA review: ~0-20% engagement, spiking with
-// every campaign send). Matched against Vercel's geo header and flagged with a
+// every campaign send). Matched against the visitor's city (visitor-geo) and flagged with a
 // cookie the analytics loaders read — see lib/analytics-gate.ts.
 const DATACENTER_CITIES = new Set([
   'Ashburn', 'Boardman', 'Council Bluffs', 'Des Moines', 'West Des Moines',
@@ -29,8 +30,7 @@ const DATACENTER_CITIES = new Set([
 function flagDatacenterVisit(request: NextRequest, res: NextResponse) {
   if (request.headers.get('sec-fetch-dest') !== 'document') return;
   if (request.cookies.get(DATACENTER_COOKIE)?.value === '1') return;
-  let city = request.headers.get('x-vercel-ip-city') ?? '';
-  try { city = decodeURIComponent(city); } catch { /* keep raw */ }
+  const city = visitorGeo(request.headers).city ?? '';
   if (!DATACENTER_CITIES.has(city)) return;
   res.cookies.set(DATACENTER_COOKIE, '1', { path: '/', maxAge: 60 * 60 * 24 * 7, sameSite: 'lax' });
 }
@@ -123,6 +123,39 @@ async function handle(request: NextRequest): Promise<NextResponse> {
         // Authenticated but not authorized. 404 the surface so we don't
         // confirm the URL exists to a casual prober.
         return new NextResponse('Not found', { status: 404 });
+      }
+
+      // Two-step sign-in. An account that has an authenticator app enrolled
+      // must have passed the 6-digit code (aal2) to reach /admin or /billing;
+      // a password-only session is sent to the code step. REQUIRE_ADMIN_MFA=1
+      // additionally forces accounts with no authenticator to enroll first.
+      // Left off by default so turning this on can never lock the team out
+      // before everyone has enrolled.
+      const requireMfa = process.env.REQUIRE_ADMIN_MFA === '1';
+      try {
+        const { data: aal, error: aalErr } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalErr) throw aalErr;
+        if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+          const mfaUrl = new URL('/manage/login', request.url);
+          mfaUrl.searchParams.set('mfa', '1');
+          mfaUrl.searchParams.set('redirect', pathname);
+          return NextResponse.redirect(mfaUrl);
+        }
+        if (requireMfa && aal?.nextLevel !== 'aal2') {
+          const enrollUrl = new URL('/manage/security', request.url);
+          enrollUrl.searchParams.set('required', '1');
+          return NextResponse.redirect(enrollUrl);
+        }
+      } catch (mfaError) {
+        console.error('Middleware MFA check error:', mfaError);
+        // Strict mode fails closed. Otherwise a hiccup in the MFA lookup must
+        // not take the admin offline; the password session and the admin
+        // allowlist above have already been enforced.
+        if (requireMfa) {
+          const loginUrl = new URL('/manage/login', request.url);
+          loginUrl.searchParams.set('redirect', pathname);
+          return NextResponse.redirect(loginUrl);
+        }
       }
     }
 

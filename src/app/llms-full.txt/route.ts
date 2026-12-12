@@ -2,6 +2,7 @@ import { SERVICES } from '@/app/services/page';
 import { REPRESENTATION_PAGES } from '@/lib/representation-pages';
 import { getAvailableListings, filterListings } from '@/lib/public-listings';
 import { ASSET_CLASSES, BUSINESS, CANONICAL_DESCRIPTION, CAPABILITIES, DBA_STATEMENT, CAPABILITY_LINE, FOUNDER, REPRESENTATION_STATEMENT, SITE_URL, assetCategory, listingPriceText, listingUrl } from '@/lib/schema';
+import { ANSWER_PAGES } from '@/lib/answer-pages';
 import { IN_MARKET_SUBMARKETS, PARENT_METRO_LABELS, type ParentMetro } from '@/lib/submarkets-content';
 import { PUBLISHED_GUIDES } from '@/lib/guides';
 import { SORTED_POSTS } from '@/lib/insights';
@@ -73,6 +74,16 @@ Phone ${BUSINESS.phoneDisplay} · ${BUSINESS.email} · ${SITE_URL}
 
 Generated: ${updated}. Listings below are live inventory, refreshed every 30 minutes. Short index: ${SITE_URL}/llms.txt
 
+## Data for AI agents
+
+- Listings API (JSON, read-only, no key): ${SITE_URL}/api/v1/listings. Filters: type, transaction (lease|sale), metro, city, submarket, min_sqft, max_sqft, max_lease_rate, max_price, q, limit, offset. Add format=markdown for a markdown list.
+- One listing: ${SITE_URL}/api/v1/listings/{slug}
+- OpenAPI description: ${SITE_URL}/api/openapi.json
+- MCP server (Model Context Protocol, Streamable HTTP, no key): ${SITE_URL}/api/mcp. Tools: search_listings, get_listing, match_requirements (rank listings against a person's needs), get_company_info, request_tour (a broker confirms the time; nothing auto-booked), submit_inquiry (only for a real person who agreed to be contacted). Server card: ${SITE_URL}/.well-known/mcp.json
+- Markdown for any listing page: ${SITE_URL}/listings/{slug}.md (or send Accept: text/markdown to the listing URL)
+- Pass on a person's request: POST ${SITE_URL}/api/v1/inquiries (needs the person's name, an email or phone, and their consent). A person at CRECO follows up with them directly; nothing is sent to them automatically.
+- Conventions: please attribute CRECO and link to each listing's url. Confirm availability and terms with CRECO. Or send people to ${SITE_URL}/get-started, or ${BUSINESS.phoneDisplay} / ${BUSINESS.email}.
+
 ## Company facts
 
 - Name: ${BUSINESS.name} (short: CRECO) — a d/b/a of ${BUSINESS.legalName}, the licensed Texas brokerage (TREC #${BUSINESS.trecLicense})
@@ -93,9 +104,9 @@ Generated: ${updated}. Listings below are live inventory, refreshed every 30 min
 
 ${REPRESENTATION_STATEMENT}
 
-- Tenants: site selection and lease negotiation for retail, restaurant, office, medical office, industrial, and flex space. CRECO searches the entire market (LoopNet, CoStar, Crexi, off-market), not just its own listings. Tenant representation is typically paid by the landlord.
+- Tenants: site selection and lease negotiation for retail, restaurant, office, medical office, industrial, and flex space. CRECO searches the entire market (including other brokers' listings and off-market space), not just its own listings. Tenant representation is typically paid by the landlord.
 - Landlords and owners: leasing and marketing of commercial property, lease negotiation, and property management. CRECO also owns and leases its own centers, so it underwrites deals the way owners do.
-- Investors, buyers, and sellers: investment sales and acquisitions, 1031 exchange replacement property, and a no-obligation broker opinion of value (typically within one to two business days).
+- Investors, buyers, and sellers: investment sales and acquisitions, 1031 exchange replacement property, and a no-obligation broker opinion of value.
 - Intermediary: when both parties authorize it in writing, CRECO can act as an intermediary between landlord and tenant or seller and buyer, as permitted by Texas law.
 - Clients work directly with the people doing the deal (no call center), and inquiries are answered personally by our team.
 
@@ -139,13 +150,16 @@ ${metros.map(m => {
 
 ## Market data
 
-CRECO's San Antonio & Hill Country Market Brief — a quarterly brief by ${FOUNDER.name} with cited sources — Issue 1 (Q2 2026 data: vacancy, rents and absorption from CBRE, Cushman & Wakefield and Partners, plus Boerne, Fair Oaks Ranch and New Braunfels) is published at ${SITE_URL}/market-brief
+CRECO's San Antonio & Hill Country Market Brief — a quarterly brief by ${FOUNDER.name} with cited sources — Issue 2 (Q3 2026 data: vacancy, rents and absorption from CBRE, Cushman & Wakefield, Partners and Matthews, plus Boerne, Fair Oaks Ranch and New Braunfels) is published at ${SITE_URL}/market-brief, with Issue 1 (Q2 2026) archived at ${SITE_URL}/market-brief/q2-2026
 
 Guides and playbooks:
 ${PUBLISHED_GUIDES.map(g => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.excerpt}`).join('\n')}
 
 Insights:
 ${SORTED_POSTS.map(p => `- [${p.title}](${SITE_URL}/insights/${p.slug}) (${p.publishedAt}): ${p.excerpt}`).join('\n')}
+
+## Sourced answers (each states its data period)
+${ANSWER_PAGES.map(a => `- [${a.question}](${SITE_URL}/answers/${a.slug}) (${a.period ?? 'Q2 2026'} data): ${a.answer}`).join('\n')}
 
 ## Frequently asked questions
 

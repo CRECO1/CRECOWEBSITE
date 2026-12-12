@@ -14,7 +14,7 @@
 import type { Listing } from './supabase';
 import { listingHref } from './featured-properties';
 import { BRAND_LEGAL_NAME, BRAND_NAME, BRAND_TREC_LICENSE, CANONICAL_DESCRIPTION, DBA_STATEMENT } from './brand';
-import { formatLeaseRate, formatPrice, propertyTypeLabel, transactionLabel } from './utils';
+import { callForPriceText, formatLeaseRate, formatPrice, propertyTypeLabel, transactionLabel } from './utils';
 
 export const SITE_URL = 'https://www.crecotx.com';
 /**
@@ -102,7 +102,6 @@ export const BUSINESS = {
   /** Third-party profiles verified to exist and belong to CRECO. Only add a
    *  URL once it's confirmed — never guess one. */
   sameAs: [
-    'https://www.loopnet.com/company/creco-llc/san-antonio-tx/w7l0jcll/',
     // Google Business Profile — verified Sept 2026. The ?cid= form is the
     // canonical, stable identity URL; the review link is a call to action,
     // not an identity, so it does not belong in sameAs.
@@ -121,7 +120,6 @@ export const FOUNDER = {
   trecLicense: '691174',
   sameAs: [
     'https://www.linkedin.com/in/zachary-a-stovall-072b2646/',
-    'https://www.loopnet.com/commercial-real-estate-brokers/profile/zachary-stovall/f0jq0evb',
   ],
 };
 
@@ -399,7 +397,7 @@ const AVAILABILITY: Record<string, string> = {
 export function listingPriceText(l: Pick<Listing, 'transaction_type' | 'sale_price' | 'lease_rate' | 'lease_rate_basis'>): string {
   if (l.transaction_type !== 'lease' && l.sale_price) return formatPrice(l.sale_price);
   if (l.lease_rate) return formatLeaseRate(l.lease_rate, l.lease_rate_basis);
-  return 'Contact for pricing';
+  return callForPriceText(l.transaction_type);
 }
 
 export function listingUrl(l: Pick<Listing, 'slug' | 'landing_url'>): string {

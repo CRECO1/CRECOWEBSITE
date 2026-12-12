@@ -27,6 +27,7 @@ const footerLinks = {
   services: [
     { href: '/services/tenant-representation', label: 'Tenant Representation' },
     { href: '/landlord-representation', label: 'Landlord & Owner Representation' },
+    { href: '/owner-services', label: 'Owner Services' },
     { href: '/seller-investor-representation', label: 'Sellers & Investors' },
     { href: '/services/leasing-sales', label: 'Leasing & Sales' },
     { href: '/services/investment-advisory', label: 'Investment Advisory' },
@@ -58,11 +59,11 @@ export function Footer() {
 
   return (
     <footer data-track-section="footer" className="bg-primary text-white">
-      <div className="py-16 md:py-20">
+      <div className="py-10 md:py-20">
         <Container>
-          <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-12 lg:grid-cols-4">
             {/* Brand Column */}
-            <div className="lg:col-span-1">
+            <div className="col-span-2 md:col-span-1">
               <Link href="/" className="inline-block mb-6" aria-label="CRECO home">
                 <Image
                   src="/images/creco-logo.jpg"
@@ -135,7 +136,7 @@ export function Footer() {
             </div>
 
             {/* Contact Info */}
-            <div>
+            <div className="col-span-2 md:col-span-1">
               <h3 className="mb-5 text-body-sm font-semibold uppercase tracking-widest text-gold">Get in Touch</h3>
               <ul className="space-y-1 md:space-y-4">
                 <li>
@@ -295,10 +296,10 @@ export function Footer() {
               </Link>
               {/* Credit link to the studio that built the site (same owner); a real local backlink for High Ground. */}
               <a
-                href="https://highgroundautomation.com"
+                href="https://highgroundautomation.com/?utm_source=crecotx&utm_medium=referral&utm_campaign=footer-credit"
                 className="inline-flex min-h-[44px] items-center text-caption text-white/50 transition-colors hover:text-gold md:min-h-0"
               >
-                Website by High Ground Automation
+                Built by High Ground Automation
               </a>
             </div>
           </div>

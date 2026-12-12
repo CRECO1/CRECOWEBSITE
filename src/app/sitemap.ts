@@ -4,8 +4,13 @@ import { SYNTHETIC_LISTINGS } from '@/lib/featured-properties';
 import { IN_MARKET_SUBMARKETS } from '@/lib/submarkets-content';
 import { PUBLISHED_GUIDES } from '@/lib/guides';
 import { POSTS } from '@/lib/insights';
+import { BRIEF_UPDATED } from '@/lib/brief-meta';
+import { ANSWER_PAGES } from '@/lib/answer-pages';
 
 const BASE_URL = 'https://www.crecotx.com';
+
+/** Newest genuine date among the answer pages: the /answers index lists them all, so it changes when any one does. */
+const ANSWERS_UPDATED = ANSWER_PAGES.reduce((latest, a) => ((a.updated ?? BRIEF_UPDATED) > latest ? (a.updated ?? BRIEF_UPDATED) : latest), BRIEF_UPDATED);
 
 /**
  * lastmod for pages whose content lives in this repo rather than in a table.
@@ -23,6 +28,14 @@ const BASE_URL = 'https://www.crecotx.com';
  */
 const CONTENT_REVISED = new Date('2026-10-06T00:00:00.000Z');
 
+/**
+ * The San Antonio office page had its market stats rewritten to the Q3 2026
+ * CBRE / Cushman & Wakefield / Partners reports on 2026-11-11, so it carries
+ * that date instead of CONTENT_REVISED. Same rule as above: a real date, set
+ * by hand when the copy genuinely changes, never "now".
+ */
+const SA_OFFICE_REVISED = new Date('2026-11-11T00:00:00.000Z');
+
 // Rebuilt every 30 minutes (same cadence as /listings). Without this the sitemap was
 // frozen at deploy time, so a listing added between deploys was invisible to crawlers
 // until the next release.
@@ -30,6 +43,8 @@ export const revalidate = 1800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
+    { url: `${BASE_URL}/answers`, lastModified: new Date(ANSWERS_UPDATED), changeFrequency: 'weekly', priority: 0.85 },
+    ...ANSWER_PAGES.map(a => ({ url: `${BASE_URL}/answers/${a.slug}`, lastModified: new Date(a.updated ?? BRIEF_UPDATED), changeFrequency: 'monthly' as const, priority: 0.8 })),
     { url: BASE_URL,                                  lastModified: CONTENT_REVISED, changeFrequency: 'daily',   priority: 1.0  },
     { url: `${BASE_URL}/listings`,                    lastModified: CONTENT_REVISED, changeFrequency: 'daily',   priority: 0.95 },
     // Highest-impression organic page on the site (valuation tool + FAQ) — was
@@ -48,13 +63,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Hill Country gateway submarkets — Fair Oaks Ranch + Boerne
     { url: `${BASE_URL}/fair-oaks-ranch-commercial-real-estate`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.95 },
     { url: `${BASE_URL}/boerne-commercial-real-estate`,        lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.9  },
+    { url: `${BASE_URL}/lytle-commercial-real-estate`,        lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.9  },
     // City × asset-class long-tail landing pages — pilot batch. Each
     // captures intent like "office space for lease san antonio" that
     // marketplaces (LoopNet / Crexi) don't optimize for. Expand to the
     // full 15-page set as the Q3 2026 data refresh lands.
-    { url: `${BASE_URL}/san-antonio-office-space`,             lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/san-antonio-office-space`,             lastModified: SA_OFFICE_REVISED, changeFrequency: 'weekly', priority: 0.92 },
     { url: `${BASE_URL}/san-antonio-industrial-space`,         lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
     { url: `${BASE_URL}/san-antonio-retail-space`,             lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/san-antonio-medical-office-space`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/boerne-retail-space`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/boerne-office-space`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/fair-oaks-ranch-retail-space`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
+    { url: `${BASE_URL}/fair-oaks-ranch-office-space`, lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.92 },
     // CRECO development — 8000 Fair Oaks Pkwy
     { url: `${BASE_URL}/8000-fair-oaks-pkwy`,                  lastModified: CONTENT_REVISED, changeFrequency: 'weekly', priority: 0.95 },
     // CRECO development — 8923 Dietz Elkhorn (Fair Oaks Ranch retail, pre-leasing)
@@ -85,7 +106,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/insights`,                    lastModified: CONTENT_REVISED, changeFrequency: 'weekly',  priority: 0.85 },
     { url: `${BASE_URL}/guides`,                      lastModified: CONTENT_REVISED, changeFrequency: 'monthly', priority: 0.85 },
     // /research and the statewide quarterly reports were pulled (308 → here).
-    { url: `${BASE_URL}/market-brief`,                lastModified: CONTENT_REVISED, changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${BASE_URL}/market-brief`,                lastModified: new Date(BRIEF_UPDATED), changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${BASE_URL}/market-brief/q2-2026`,        lastModified: new Date('2026-11-05'), changeFrequency: 'yearly', priority: 0.5 },
     { url: `${BASE_URL}/property-alerts`,             lastModified: CONTENT_REVISED, changeFrequency: 'monthly', priority: 0.8  },
     { url: `${BASE_URL}/careers`,                     lastModified: CONTENT_REVISED, changeFrequency: 'monthly', priority: 0.7  },
     // /compare omitted — the route is noindex,nofollow because it's a
@@ -107,7 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Each post carries its own publishedAt, which is the honest lastmod.
   const insightPages: MetadataRoute.Sitemap = POSTS.map(p => ({
     url: `${BASE_URL}/insights/${p.slug}`,
-    lastModified: new Date(p.publishedAt),
+    lastModified: new Date(p.dataUpdate?.asOf ?? p.publishedAt),
     changeFrequency: 'monthly',
     priority: 0.8,
   }));

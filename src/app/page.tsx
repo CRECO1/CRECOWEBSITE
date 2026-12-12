@@ -43,9 +43,7 @@ export const metadata: Metadata = {
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  ArrowRight, Star, Building2, Award, Sparkles, MapPin,
-  Briefcase, Warehouse, Store, Layers, LineChart, Wrench, BadgeCheck,
-  BarChart3, Calculator,
+  ArrowRight, Star, Building2, MapPin, Layers, BadgeCheck,
 } from 'lucide-react';
 import { Header, Footer } from '@/components/layout';
 import { Button } from '@/components/ui/Button';
@@ -53,31 +51,16 @@ import { Container } from '@/components/ui/Container';
 import { RevealOnScroll } from '@/hooks/useScrollReveal';
 import { getListings, supabase } from '@/lib/supabase';
 import { withSyntheticListings, listingLinkProps } from '@/lib/featured-properties';
-import { TrustStrip } from '@/components/marketing/TrustStrip';
 import { LeadMagnetBand } from '@/components/marketing/LeadMagnetBand';
 import { GoogleReviews } from '@/components/marketing/GoogleReviews';
 import { HEADWALL_TOBIN_HILL } from '@/lib/press';
 import { CORE_ANSWERS } from '@/lib/answers';
 import { AiWelcome } from '@/components/marketing/AiWelcome';
+import { BUSINESS } from '@/lib/schema';
+import { HomeDoors } from '@/components/marketing/HomeDoors';
+import { SHOW_GOOGLE_RATING, HERO_MIN_REVIEWS_TO_SHOW_COUNT } from '@/lib/hero-proof';
+import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT } from '@/lib/reviews';
 
-
-// SERVICES — ordered by what brings owners and tenants in the door
-const SERVICES = [
-  { icon: Briefcase, title: 'Tenant Representation', description: 'Site selection and lease negotiation for businesses leasing retail, restaurant, office, medical, industrial, and flex space.' },
-  { icon: Building2, title: 'Landlord & Owner Representation', description: 'Leasing and sales for property owners across retail, office, industrial, flex, and land — marketing, tenant and buyer sourcing, negotiation, diligence to close.' },
-  { icon: LineChart, title: 'Investment Sales & Advisory', description: 'Acquisitions, dispositions, underwriting, 1031 exchanges, and portfolio strategy for investors and multi-property owners across Texas.' },
-  { icon: Wrench, title: 'Property Management', description: 'Day-to-day operations and tenant relations for commercial assets — built for owners with multiple Texas properties.' },
-  { icon: Layers, title: 'Property Development', description: 'Site selection, entitlements, pro forma, and construction coordination — concept through stabilization.' },
-];
-
-// PROPERTY_TYPES — retail first, then industrial, then office (per business priority)
-const PROPERTY_TYPES = [
-  { icon: Store, label: 'Retail', href: '/listings?type=retail', description: 'Strip centers, freestanding, restaurant, urban storefront' },
-  { icon: Warehouse, label: 'Industrial', href: '/listings?type=warehouse', description: 'Warehouse, distribution, light manufacturing, flex-industrial' },
-  { icon: Briefcase, label: 'Office', href: '/listings?type=office', description: 'Class A/B/C, medical, professional, executive suites' },
-  { icon: Layers, label: 'Flex', href: '/listings?type=flex', description: 'Mixed office + warehouse / showroom configurations' },
-  { icon: MapPin, label: 'Land', href: '/listings?type=land', description: 'Raw or improved land for commercial development' },
-];
 
 // San Antonio & Hill Country markets — homepage geo grid. Every card links to
 // an existing, indexable in-market page (Austin / Houston / DFW pages are
@@ -93,6 +76,10 @@ const LOCAL_MARKETS = [
 
 const FAQS = [
   ...CORE_ANSWERS,
+  {
+    q: 'How is the San Antonio commercial real estate market right now?',
+    a: 'In Q3 2026, San Antonio retail vacancy was 4.0% to 4.3%, office 15.2% to 17.8%, industrial 10.3% to 11.5% and small-bay flex 7.9% to 8.1%, depending on the brokerage (Matthews, Partners, CBRE, Cushman & Wakefield). Hill Country retail is tighter: 3.2% in Kendall County (Boerne) and 2.7% in Comal County (New Braunfels), and no office space is under construction in the metro. The full sourced numbers are in the CRECO Market Brief.',
+  },
   {
     q: 'Does CRECO represent tenants or landlords?',
     a: 'Both — and investors. CRECO is a full-service brokerage, not a tenant-only firm: it represents tenants and buyers looking for space, landlords and owners leasing or selling property, and investors buying and selling commercial real estate, across retail, office, industrial, flex, and land. When both parties authorize it in writing, CRECO can act as an intermediary under Texas law. For tenants, representation is typically free because the landlord pays the commission.',
@@ -115,7 +102,7 @@ const FAQS = [
   },
   {
     q: 'How do I list my commercial property with CRECO?',
-    a: 'Submit a property opinion request on our /sell page or call us at (210) 817-3443. We will tour the property, review your rent roll and operating history, benchmark recent comparable Texas transactions, and deliver a no-obligation Broker Opinion of Value (BOV) and recommended marketing strategy within one to two business days.',
+    a: 'Submit a property opinion request on our /sell page or call us at (210) 817-3443. We will tour the property, review your rent roll and operating history, benchmark recent comparable Texas transactions, and deliver a no-obligation Broker Opinion of Value (BOV) and recommended marketing strategy.',
   },
   {
     q: 'How do I contact CRECO?',
@@ -127,14 +114,21 @@ const FAQS = [
   },
 ];
 
+// Q3 2026 market snapshot. Every figure is a range across the brokerages cited in the Market Brief
+// (src/app/market-brief/BriefContent.tsx); keep the two in step when a new edition ships.
+const MARKET_SNAPSHOT = [
+  { label: 'Retail', range: '4.0–4.3%', note: 'Hill Country: 2.7% in Comal, 3.2% in Kendall' },
+  { label: 'Office', range: '15.2–17.8%', note: 'No new office under construction' },
+  { label: 'Industrial', range: '10.3–11.5%', note: 'Net absorption positive in all three reports' },
+  { label: 'Small-bay flex', range: '7.9–8.1%', note: 'Asking rent about $12.61–$13.79/SF NNN' },
+];
+
 const DEFAULT_SETTINGS = {
-  hero_headline: 'Commercial real estate for San Antonio & the Texas Hill Country',
-  hero_subheadline: 'Leasing, sales and owner representation from a team that owns and operates commercial property here — Fair Oaks Plaza, our Lytle center and the Elkhorn Point development.',
+  hero_headline: 'Lease it. Buy it. Sell it.',
+  hero_subheadline: 'Leasing, sales and owner representation from a team that owns and operates commercial property in Texas.',
   hero_image_url: '/images/sa-hero.jpg' as string | null,
   about_headline: 'A trailblazing approach to Texas commercial real estate.',
   about_text: 'CRECO is built on innovation, expertise, and a relentless commitment to client outcomes. We blend deep Texas market knowledge with the analytical rigor you would expect from a national firm — and we keep our roster small enough that every client works directly with a principal. From single-asset tenants to multi-property portfolio owners, we treat your assignment like our name is on the building.',
-  cta_headline: 'Need space — or have space to fill?',
-  cta_subheadline: 'Submit your tenant requirements or list your property in 2 minutes. Our team responds personally with vetted options or a no-obligation property opinion.',
   phone: '(210) 817-3443',
   email: 'info@crecotx.com',
   address: '8000 Fair Oaks Pkwy, Suite 100\nFair Oaks Ranch, TX 78015',
@@ -277,7 +271,7 @@ export default async function HomePage() {
           hidden height — so when the browser first loaded and the URL
           bar was visible, the hero was taller than the visible area
           and users had to scroll to see the fold. svh eliminates that. */}
-      <section data-track-section="hero" className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-primary pt-32 md:pt-24 pb-12 md:pb-16">
+      <section data-track-section="hero" className="relative flex min-h-[88svh] items-center justify-center overflow-hidden bg-primary pt-32 md:pt-24 pb-12 md:pb-16">
         <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-primary/80" />
         {s.hero_image_url ? (
           <Image
@@ -295,7 +289,7 @@ export default async function HomePage() {
         <div className="hero-overlay-luxury absolute inset-0" />
 
         <Container className="relative z-10 text-center text-white">
-          <p className="overline mb-6 animate-fade-in-down text-gold">San Antonio · Boerne · Texas Hill Country</p>
+          <p className="overline mx-auto mb-6 w-fit animate-fade-in-down text-gold">CRECO · Commercial Real Estate Company</p>
           <h1 className="mb-6 animate-fade-in-up font-heading text-display-xl font-bold text-white text-shadow-hero fill-both">
             {heroHeadline.includes('\n')
               ? heroHeadline.split('\n').map((line: string, i: number) => (
@@ -310,65 +304,29 @@ export default async function HomePage() {
           {/* Only for visitors who arrived from an AI assistant (decided client-side after mount). */}
           <AiWelcome />
 
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center animate-fade-in delay-300 fill-both">
-            <Button size="lg" asChild>
-              <Link href="/get-started?path=tenant" data-track-id="hero_need_space">I need space <ArrowRight className="ml-2 h-5 w-5" /></Link>
-            </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary" asChild>
-              <Link href="/property-valuation" data-track-id="hero_own_property"><Building2 className="mr-2 h-5 w-5" />I own property</Link>
-            </Button>
-          </div>
-          <Link
-            href="/listings"
-            data-track-id="hero_browse"
-            className="mt-5 inline-flex min-h-[44px] items-center gap-1.5 text-body-sm font-semibold text-white/75 underline-offset-4 hover:text-gold hover:underline animate-fade-in delay-300 fill-both"
-          >
-            Browse properties <ArrowRight className="h-4 w-4" />
-          </Link>
+          <HomeDoors placement="hero" className="animate-fade-in delay-300 fill-both" />
+          <p className="mx-auto mt-8 max-w-2xl text-body text-white/90 animate-fade-in delay-300 fill-both">
+            Prefer to talk?{' '}
+            <a href={`sms:${BUSINESS.phoneE164.replace(/-/g, '')}`} data-track-id="hero_text" className="inline-block py-2 font-semibold text-gold underline-offset-4 hover:underline">Text</a>
+            {' '}or{' '}
+            <a href={`tel:${BUSINESS.phoneE164.replace(/-/g, '')}`} data-track-id="hero_call" className="inline-block py-2 font-semibold text-gold underline-offset-4 hover:underline">call {BUSINESS.phoneDisplay}</a>
+          </p>
+          {SHOW_GOOGLE_RATING && (
+            <p className="mx-auto mt-2 max-w-2xl text-body-sm text-white/70 animate-fade-in delay-300 fill-both">
+              <Star className="mr-1 inline h-4 w-4 fill-gold text-gold" />
+              {GOOGLE_RATING.toFixed(1)} on Google{GOOGLE_REVIEW_COUNT >= HERO_MIN_REVIEWS_TO_SHOW_COUNT ? ` · ${GOOGLE_REVIEW_COUNT} reviews` : ''}
+            </p>
+          )}
 
         </Container>
 
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-          <div className="h-10 w-6 rounded-full border-2 border-white/30 flex items-center justify-center">
-            <div className="h-2 w-0.5 rounded-full bg-white/60" />
-          </div>
-        </div>
       </section>
-
-      {/* ── Property Types Quick Browse (retail-first) ─────────────────── */}
-      <section data-track-section="types" className="bg-white border-b border-border">
-        <Container>
-          <div className="py-8 text-center">
-            <p className="overline mb-2 text-foreground-muted">Browse Texas Properties</p>
-            <h2 className="font-heading text-heading-lg font-bold text-primary">Find your space, your way</h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 pb-10">
-            {PROPERTY_TYPES.map(({ icon: Icon, label, href, description }) => (
-              <Link
-                key={label}
-                href={href}
-                className="group flex flex-col items-center gap-3 rounded-xl border border-border p-5 transition-all hover:border-gold hover:bg-gold/5 text-center"
-              >
-                <Icon className="h-8 w-8 text-gold" />
-                <span className="font-heading font-semibold text-primary group-hover:text-gold-dark">{label}</span>
-                <span className="text-caption text-foreground-muted line-clamp-2">{description}</span>
-              </Link>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ── Trust Strip ───────────────────────────────────────────────── */}
-      {/* Server component — fetches the live active-listings count + the
-          operator-curated stats on every render so the band is honest
-          without anyone hand-maintaining the numbers. */}
-      <TrustStrip />
 
       {/* ── Featured Listings ─────────────────────────────────────────── */}
-      <section data-track-section="listings" className="section-luxury bg-background-cream">
+      <section data-track-section="listings" className="section-luxury bg-background-cream max-sm:py-10">
         <Container>
           <RevealOnScroll>
-            <div className="mb-14 text-center">
+            <div className="mb-14 text-center max-sm:mb-6">
               <p className="overline mb-3">Hand-Picked Texas Properties</p>
               <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">Featured Properties</h2>
               <p className="mx-auto mt-6 max-w-xl text-body text-foreground-muted">
@@ -376,7 +334,7 @@ export default async function HomePage() {
               </p>
             </div>
           </RevealOnScroll>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 max-sm:gap-3">
             {featuredListings.map((listing: any, i: number) => (
               <RevealOnScroll key={listing.id} delay={i * 100}>
                 {/* listingLinkProps handles both internal landing pages
@@ -397,27 +355,27 @@ export default async function HomePage() {
                     line count. Title clamps to 2 lines, description to
                     1 — produces visually uniform cards even when the
                     underlying data has variable copy length. */}
-                <Link {...listingLinkProps(listing)} className="card-luxury group block h-full flex flex-col">
-                  <div className="image-luxury aspect-property bg-background-warm relative shrink-0">
+                <Link {...listingLinkProps(listing)} className="card-luxury group block h-full flex flex-col max-sm:flex-row">
+                  <div className="image-luxury aspect-property bg-background-warm relative shrink-0 max-sm:aspect-auto max-sm:min-h-32 max-sm:w-32">
                     {listing.images && (listing.images as string[])[0] ? (
-                      <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
+                      <Image src={(listing.images as string[])[0]} alt={listing.title} fill sizes="(max-width: 639px) 128px, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-foreground-subtle"><Building2 className="h-12 w-12" /></div>
                     )}
                     {listing.transaction_type && (
-                      <span className="absolute top-3 left-3 rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary">
+                      <span className="absolute top-3 left-3 rounded-full bg-gold px-3 py-1 text-caption font-semibold text-primary max-sm:left-1.5 max-sm:top-1.5 max-sm:rounded-md max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.625rem] max-sm:leading-tight">
                         {listing.transaction_type === 'lease' ? 'For Lease' : listing.transaction_type === 'sale' ? 'For Sale' : 'Lease or Sale'}
                       </span>
                     )}
                   </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <p className="mb-1 text-caption uppercase tracking-wider text-foreground-muted">
+                  <div className="p-6 flex-1 flex flex-col max-sm:min-w-0 max-sm:justify-center max-sm:p-3">
+                    <p className="mb-1 text-caption uppercase tracking-wider text-foreground-muted max-sm:truncate">
                       <MapPin className="mr-1 inline h-3 w-3" />{listing.city ?? 'San Antonio'}, TX
                     </p>
                     {/* min-h reserves space for a 2-line title so 1-line
                         and 2-line titles produce identical card heights.
                         line-clamp-2 caps overflow on extra-long ones. */}
-                    <h3 className="mb-2 font-heading text-heading font-semibold text-primary group-hover:text-gold transition-colors line-clamp-2 min-h-[3.5rem]">
+                    <h3 className="mb-2 font-heading text-heading font-semibold text-primary group-hover:text-gold transition-colors line-clamp-2 min-h-[3.5rem] max-sm:mb-1 max-sm:min-h-0 max-sm:text-base max-sm:leading-snug">
                       {listing.title}
                     </h3>
                     {/* Description always renders with a 1-line clamp
@@ -425,23 +383,23 @@ export default async function HomePage() {
                         property-type sentence when no headline is set
                         (e.g. DB listings that haven't been written up
                         yet), so the layout never collapses that row. */}
-                    <p className="mb-4 text-body-sm text-foreground-muted line-clamp-1">
+                    <p className="mb-4 text-body-sm text-foreground-muted line-clamp-1 max-sm:hidden">
                       {listing.headline
                         || `${(listing.property_type ?? 'Commercial').toString().replace(/^./, (c: string) => c.toUpperCase())} property in ${listing.city ?? 'Texas'}`}
                     </p>
-                    <div className="mt-auto flex flex-wrap items-center gap-3 text-caption text-foreground-muted border-t border-border pt-4">
+                    <div className="mt-auto flex flex-wrap items-center gap-3 text-caption text-foreground-muted border-t border-border pt-4 max-sm:mt-0 max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:border-0 max-sm:pt-0">
                       <span className="flex items-center gap-1.5"><Building2 className="h-4 w-4" />{(listing.property_type ?? '').toString().replace(/^./, (c: string) => c.toUpperCase())}</span>
                       {listing.sqft ? (
                         <span className="flex items-center gap-1.5"><Layers className="h-4 w-4" />{listing.sqft.toLocaleString()} SF</span>
                       ) : null}
-                      {listing.zoning && <span className="flex items-center gap-1.5">Zoning {listing.zoning}</span>}
+                      {listing.zoning && <span className="flex items-center gap-1.5 max-sm:hidden">Zoning {listing.zoning}</span>}
                     </div>
                   </div>
                 </Link>
               </RevealOnScroll>
             ))}
           </div>
-          <div className="mt-12 text-center">
+          <div className="mt-12 text-center max-sm:mt-6">
             <Button variant="outline" size="lg" asChild>
               <Link href="/listings">View All Texas Properties <ArrowRight className="ml-2 h-5 w-5" /></Link>
             </Button>
@@ -455,144 +413,8 @@ export default async function HomePage() {
         <LeadMagnetBand surface="homepage-featured" />
       </div>
 
-      {/* ── San Antonio & Hill Country Markets ──────────────────────── */}
-      <section data-track-section="markets" className="section-luxury bg-white">
-        <Container>
-          <RevealOnScroll>
-            <div className="mb-14 text-center">
-              <p className="overline mb-3">Where We Work</p>
-              <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">San Antonio &amp; the Hill Country</h2>
-              <p className="mx-auto mt-6 max-w-2xl text-body text-foreground-muted">
-                Headquartered in Fair Oaks Ranch, where we own and operate Fair Oaks Plaza. Our work is focused on San Antonio and the Texas Hill Country — the markets we know street by street.
-              </p>
-            </div>
-          </RevealOnScroll>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {LOCAL_MARKETS.map((m, i) => (
-              <RevealOnScroll key={m.href} delay={i * 80}>
-                <Link href={m.href} className="group block rounded-xl border border-border bg-white p-6 hover:border-gold hover:shadow-card-hover transition-all h-full">
-                  <div className="flex items-start gap-3">
-                    <MapPin className="mt-1 h-5 w-5 text-gold shrink-0" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-heading text-heading-sm font-bold text-primary group-hover:text-gold-dark transition-colors">{m.name}</h3>
-                        {m.badge && (
-                          <span className="rounded-full bg-gold/15 px-2 py-0.5 text-caption font-semibold text-gold-dark">{m.badge}</span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-caption text-foreground-muted">{m.tagline}</p>
-                    </div>
-                  </div>
-                </Link>
-              </RevealOnScroll>
-            ))}
-          </div>
-          <p className="mt-10 text-center text-body-sm text-foreground-muted">
-            Representing tenants elsewhere in Texas?{' '}
-            <Link href="/get-started?path=tenant" className="font-semibold text-gold-dark hover:underline">We help there too.</Link>
-          </p>
-        </Container>
-      </section>
-
-      {/* ── Services ─────────────────────────────────────────────────── */}
-      <section data-track-section="services" className="section-luxury bg-background-cream">
-        <Container>
-          <RevealOnScroll>
-            <div className="mb-14 text-center">
-              <p className="overline mb-3">What We Do</p>
-              <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">Texas Commercial Real Estate Services</h2>
-              <p className="mx-auto mt-6 max-w-2xl text-body text-foreground-muted">
-                Whether you&apos;re leasing your first office, repositioning a portfolio, or underwriting your tenth deal, the work below is handled by the same team start to finish.
-              </p>
-            </div>
-          </RevealOnScroll>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map(({ icon: Icon, title, description }, i) => (
-              <RevealOnScroll key={title} delay={i * 80}>
-                <div className="h-full rounded-xl border border-border bg-white p-7 transition-all hover:border-gold hover:shadow-card-hover">
-                  <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gold/10 text-gold">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="mb-3 font-heading text-heading font-semibold text-primary">{title}</h3>
-                  <p className="text-body-sm text-foreground-muted leading-relaxed">{description}</p>
-                </div>
-              </RevealOnScroll>
-            ))}
-          </div>
-          <div className="mt-12 text-center">
-            <Button variant="outline" size="lg" asChild>
-              <Link href="/services">Explore All Services <ArrowRight className="ml-2 h-5 w-5" /></Link>
-            </Button>
-          </div>
-        </Container>
-      </section>
-
-      {/* ── Owner Services CTA Strip — speaks to dream client ─────────── */}
-      <section data-track-section="owner" className="bg-primary text-white py-12">
-        <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-            <div className="lg:col-span-2">
-              <p className="overline mb-2 text-gold">For Multi-Property Owners</p>
-              <h2 className="font-heading text-display-sm font-bold mb-3">Built for Texas commercial property owners with portfolios.</h2>
-              <p className="text-body text-white/70">
-                Hold/sell analysis. Repositioning strategy. 1031 exchange identification. Tenant mix optimization. Property management with institutional-quality reporting at boutique-firm responsiveness. CRECO is your Texas commercial real estate operating partner.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-              <Button size="lg" className="bg-gold text-primary hover:bg-gold-light" asChild>
-                <Link href="/list-your-space?from=home-owner">List your space <ArrowRight className="ml-2 h-5 w-5" /></Link>
-              </Button>
-              <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10" asChild>
-                <Link href="/sell?from=home-owner">Sell it</Link>
-              </Button>
-              <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10" asChild>
-                <Link href="/development-opportunities?from=home-owner">Development site</Link>
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* ── Market Brief ─────────────────────────────────────────────── */}
-      <section data-track-section="brief" className="section-luxury bg-background-cream">
-        <Container>
-          <RevealOnScroll>
-            <div className="mb-12 text-center">
-              <p className="overline mb-3">Free for Owners, Tenants &amp; Investors</p>
-              <h2 className="font-heading text-display-sm font-bold text-primary gold-line gold-line-center inline-block pb-3">
-                Local market data, no obligation.
-              </h2>
-              <p className="mx-auto mt-6 max-w-2xl text-body text-foreground-muted">
-                A quarterly read on San Antonio and Hill Country commercial real estate, with every figure sourced. Use it whether you ever talk to us or not.
-              </p>
-            </div>
-          </RevealOnScroll>
-          <div className="mx-auto max-w-2xl">
-            <RevealOnScroll>
-              <Link
-                href="/market-brief"
-                className="group h-full block rounded-2xl bg-white p-8 shadow-card hover:shadow-card-hover transition-all border border-border/40"
-              >
-                <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gold/10 text-gold">
-                  <BarChart3 className="h-6 w-6" />
-                </div>
-                <h3 className="mb-3 font-heading text-heading-lg font-bold text-primary group-hover:text-gold transition-colors">
-                  San Antonio &amp; Hill Country Market Brief
-                </h3>
-                <p className="mb-5 text-body-sm text-foreground-muted leading-relaxed">
-                  Issue 1 is out: Q2 2026 retail, office, industrial and flex across San Antonio and the Hill Country, with every figure sourced. Free to read.
-                </p>
-                <span className="inline-flex items-center gap-2 text-body-sm font-semibold text-gold-dark group-hover:text-gold transition-colors">
-                  Read the brief <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-              </Link>
-            </RevealOnScroll>
-          </div>
-        </Container>
-      </section>
-
       {/* ── Why Us ───────────────────────────────────────────────────── */}
-      <section data-track-section="why_us" className="section-luxury bg-white">
+      <section data-track-section="why_us" className="section-luxury bg-white max-sm:py-10">
         <Container>
           <div className="mx-auto max-w-3xl">
             <RevealOnScroll>
@@ -600,27 +422,27 @@ export default async function HomePage() {
               <h2 className="mb-6 font-heading text-display-sm font-bold text-primary">
                 {s.about_headline}
               </h2>
-              <p className="mb-8 text-body-lg text-foreground-muted">{s.about_text}</p>
-              <ul className="space-y-4 mb-6">
+              <p className="mb-8 text-body-lg text-foreground-muted max-sm:mb-5 max-sm:text-body-sm">{s.about_text}</p>
+              <ul className="space-y-4 mb-6 max-sm:space-y-2">
                 {[
                   'Deep San Antonio and Hill Country market knowledge — we own and operate property here',
                   'Principal-level service on every engagement — never handed off',
                   'The same team on your file from first tour to closing — no handoff to a call center',
                   'Portfolio-level reporting and strategy for multi-property owners',
                 ].map(item => (
-                  <li key={item} className="flex items-start gap-3 text-body text-foreground-muted">
+                  <li key={item} className="flex items-start gap-3 text-body text-foreground-muted max-sm:gap-2 max-sm:text-body-sm">
                     <BadgeCheck className="mt-1 h-5 w-5 shrink-0 text-gold" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <p className="mb-10 border-l-2 border-gold pl-4 text-body-sm text-foreground-muted">
+              <p className="mb-10 max-sm:mb-6 border-l-2 border-gold pl-4 text-body-sm text-foreground-muted">
                 <span className="font-semibold text-primary">In the news:</span> {HEADWALL_TOBIN_HILL.summary}{' '}
                 <a href={HEADWALL_TOBIN_HILL.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-gold-dark hover:underline">
                   — {HEADWALL_TOBIN_HILL.outlet}
                 </a>
               </p>
-              <div className="flex gap-4">
+              <div className="flex gap-4 max-sm:flex-col max-sm:gap-3">
                 <Button size="lg" asChild><Link href="/about#team">Meet the Team</Link></Button>
                 <Button size="lg" variant="outline" asChild>
                   <Link href="/sell">List My Property</Link>
@@ -637,24 +459,56 @@ export default async function HomePage() {
         <GoogleReviews askForReview />
       </div>
 
-      {/* ── FAQ ──────────────────────────────────────────────────────── */}
-      <section data-track-section="faq" className="section-luxury bg-white">
+      {/* ── Market snapshot ──────────────────────────────────────────── */}
+      <section data-track-section="market_snapshot" className="section-luxury bg-background-cream max-sm:py-10">
         <Container>
           <RevealOnScroll>
-            <div className="mb-12 text-center">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="overline mb-3">Market Intelligence</p>
+              <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">San Antonio &amp; Hill Country, Q3 2026</h2>
+              <p className="mt-6 text-body-lg text-foreground-muted leading-relaxed max-sm:mt-3 max-sm:text-body-sm">
+                Vacancy by property type across CBRE, Cushman &amp; Wakefield, Partners and Matthews. Every figure is sourced, and where the firms disagree we show the range.
+              </p>
+            </div>
+          </RevealOnScroll>
+          <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-4 lg:grid-cols-4 max-sm:mt-5 max-sm:gap-3">
+            {MARKET_SNAPSHOT.map((m, i) => (
+              <RevealOnScroll key={m.label} delay={i * 60}>
+                <div className="h-full rounded-xl border border-border bg-white p-5 text-center shadow-card max-sm:p-3">
+                  <p className="overline mb-2 text-gold">{m.label}</p>
+                  <p className="font-heading text-display-sm font-bold text-primary">{m.range}</p>
+                  <p className="mt-1 text-caption uppercase tracking-wide text-foreground-muted">Vacancy</p>
+                  <p className="mt-3 text-body-sm text-foreground-muted leading-relaxed max-sm:mt-1 max-sm:text-caption max-sm:leading-snug">{m.note}</p>
+                </div>
+              </RevealOnScroll>
+            ))}
+          </div>
+          <div className="mt-8 text-center">
+            <Link href="/market-brief" className="inline-flex items-center gap-2 text-body font-semibold text-gold-dark hover:text-gold">
+              Read the full Q3 Market Brief <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Container>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────────────── */}
+      <section data-track-section="faq" className="section-luxury bg-white max-sm:py-10">
+        <Container>
+          <RevealOnScroll>
+            <div className="mb-12 text-center max-sm:mb-6">
               <p className="overline mb-3">People Also Ask</p>
               <h2 className="font-heading text-display font-bold text-primary gold-line gold-line-center inline-block pb-4">Texas Commercial Real Estate FAQ</h2>
             </div>
           </RevealOnScroll>
-          <div className="mx-auto max-w-3xl space-y-3">
+          <div className="mx-auto max-w-3xl space-y-3 max-sm:space-y-2">
             {faqs.map((faq, i) => (
               <RevealOnScroll key={faq.q} delay={i * 50}>
                 <details className="group rounded-xl border border-border bg-white open:border-gold open:shadow-card-hover transition-all">
-                  <summary className="flex cursor-pointer items-start justify-between gap-4 p-6 text-left font-heading text-heading-sm font-semibold text-primary marker:hidden list-none">
+                  <summary className="flex cursor-pointer items-start justify-between gap-4 p-6 text-left font-heading text-heading-sm font-semibold text-primary marker:hidden list-none max-sm:gap-3 max-sm:p-3.5 max-sm:text-base max-sm:leading-snug">
                     <span>{faq.q}</span>
                     <span className="shrink-0 text-2xl text-gold transition-transform group-open:rotate-45">+</span>
                   </summary>
-                  <div className="px-6 pb-6 text-body text-foreground-muted leading-relaxed">{faq.a}</div>
+                  <div className="px-6 pb-6 text-body text-foreground-muted leading-relaxed max-sm:px-3.5 max-sm:pb-4 max-sm:text-body-sm">{faq.a}</div>
                 </details>
               </RevealOnScroll>
             ))}
@@ -665,20 +519,32 @@ export default async function HomePage() {
       {/* ── CTA ────────────────────────────────────────────────────── */}
       <section data-track-section="closing_cta" className="section-compact bg-gold">
         <Container>
-          <div className="flex flex-col items-center justify-between gap-8 text-center lg:flex-row lg:text-left">
+          <div className="flex flex-col items-center gap-6 text-center">
             <div>
-              <h2 className="font-heading text-display-sm font-bold text-primary">{s.cta_headline}</h2>
-              <p className="mt-2 text-body text-primary/70">{s.cta_subheadline}</p>
+              {/* Code-controlled like the hero, so it stays in step with the three doors below; the CMS CTA fields are ignored. */}
+              <h2 className="font-heading text-display-sm font-bold text-primary">Lease, buy or sell. Start here.</h2>
+              <p className="mt-2 text-body text-primary/70">See what&apos;s available, or tell us about the property you own.</p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <Button size="xl" className="bg-white text-primary hover:bg-white/90 shadow-lg font-bold" asChild>
-                <Link href="/get-started"><Sparkles className="mr-2 h-5 w-5 text-gold" />Find Space</Link>
-              </Button>
-              <Button size="xl" className="bg-primary text-white hover:bg-primary/90 shadow-lg font-bold" asChild>
-                <Link href="/sell">List My Property</Link>
-              </Button>
-            </div>
+            <HomeDoors placement="closing" />
+            <p className="text-body text-primary">
+              Or{' '}
+              <a href={`sms:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">text</a>
+              {' '}/{' '}
+              <a href={`tel:${BUSINESS.phoneE164.replace(/-/g, '')}`} className="font-semibold underline">call {BUSINESS.phoneDisplay}</a>
+            </p>
           </div>
+        </Container>
+      </section>
+
+      {/* ── Where we work: compact link row (kept for local SEO) ─────── */}
+      <section data-track-section="markets" className="bg-white border-t border-border py-10">
+        <Container>
+          <p className="overline mb-4 text-center text-foreground-muted">Where We Work</p>
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-body-sm">
+            {LOCAL_MARKETS.map(m => (
+              <li key={m.href}><Link href={m.href} className="text-foreground-muted hover:text-gold-dark hover:underline">{m.name}</Link></li>
+            ))}
+          </ul>
         </Container>
       </section>
 

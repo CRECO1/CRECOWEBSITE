@@ -13,7 +13,12 @@ import { Container } from '@/components/ui/Container';
 import { PhoneCallText } from '@/components/marketing/PhoneCallText';
 import { Breadcrumbs } from '@/components/marketing/Breadcrumbs';
 import { POSTS, findPost } from '@/lib/insights';
-import { BUSINESS_ID } from '@/lib/schema';
+import { BUSINESS_ID, FOUNDER_ID } from '@/lib/schema';
+
+// Broker review of every Insights article. Bump REVIEWED_AT whenever the articles are re-read and refreshed.
+const REVIEWED_AT = '2026-11-05';
+const REVIEWER = 'Zachary Stovall';
+const REVIEWER_TREC = '691174';
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -61,7 +66,9 @@ export default async function InsightDetailPage({ params }: Props) {
             headline: post.title,
             description: post.metaDescription,
             datePublished: post.publishedAt,
-            dateModified: post.publishedAt,
+            dateModified: REVIEWED_AT,
+            reviewedBy: { '@id': FOUNDER_ID },
+            lastReviewed: REVIEWED_AT,
             // Author/publisher point at the canonical org node by @id instead of
             // re-declaring a bare Organization — a detached copy made CRECO look
             // like a second, thinner entity to crawlers merging the page graph.
@@ -121,6 +128,9 @@ export default async function InsightDetailPage({ params }: Props) {
               <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/85 to-primary/40" />
             </>
           )}
+          {!post.cover && (
+            <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "url('/images/sa-hero.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden="true" />
+          )}
           <Container className="relative">
             <div className="max-w-3xl">
               <p className="overline mb-3 text-gold">CRECO Insights · {post.category}</p>
@@ -130,6 +140,7 @@ export default async function InsightDetailPage({ params }: Props) {
                 <span className="flex items-center gap-1.5"><BookOpen className="h-3.5 w-3.5" /> By {post.author}</span>
                 <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" /> {formatDate(post.publishedAt)}</span>
                 <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {post.readingMinutes} min read</span>
+                <span className="flex items-center gap-1.5">Reviewed by {REVIEWER}, TREC #{REVIEWER_TREC} · Last reviewed {formatDate(REVIEWED_AT)}</span>
               </div>
             </div>
           </Container>
@@ -145,6 +156,32 @@ export default async function InsightDetailPage({ params }: Props) {
                   <p key={i} className="text-body-lg text-foreground-muted leading-relaxed">{para}</p>
                 ))}
               </div>
+
+              {/* Sourced data check (figures newer than the article) */}
+              {post.dataUpdate && (
+                <aside className="mb-12 rounded-2xl border border-border bg-background-cream p-6 sm:p-8">
+                  <p className="overline mb-2 text-gold">{post.dataUpdate.heading}</p>
+                  <p className="text-body-sm text-foreground-muted leading-relaxed">{post.dataUpdate.lead}</p>
+                  <ul className="mt-4 space-y-2.5">
+                    {post.dataUpdate.bullets.map((b, i) => (
+                      <li key={i} className="flex items-start gap-3 text-body text-foreground-muted">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-4 text-caption text-foreground-muted">
+                    {post.dataUpdate.reviewed ? 'Checked' : 'Prepared by CRECO, not yet reviewed by the broker. Checked'} {formatDate(post.dataUpdate.asOf)}.
+                  </p>
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+                    {post.dataUpdate.links.map(l => (
+                      <Link key={l.href} href={l.href} className="inline-flex items-center gap-2 text-body-sm font-semibold text-gold-dark hover:text-gold">
+                        {l.label} <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    ))}
+                  </div>
+                </aside>
+              )}
 
               {/* Sections */}
               {post.sections.map((section, i) => (

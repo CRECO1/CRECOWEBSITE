@@ -24,6 +24,7 @@ const cspDirectives = {
     'https://www.google.com/recaptcha/', // reCAPTCHA (path-scoped: not all of google.com)
     'https://www.gstatic.com/recaptcha/', // reCAPTCHA assets
     'https://va.vercel-scripts.com',     // Vercel Analytics
+    'https://js.stripe.com',             // card form on the invoice page
   ],
   'style-src': [
     "'self'",
@@ -43,6 +44,7 @@ const cspDirectives = {
   ],
   'connect-src': [
     "'self'",
+    'https://api.stripe.com',
     'https://www.fairoaksrealtygroup.com', // live pageview beacon → CRM ingest
     'https://*.supabase.co',             // Supabase API + Storage
     'https://*.supabase.in',
@@ -58,6 +60,8 @@ const cspDirectives = {
   ],
   'frame-src': [
     "'self'",
+    'https://js.stripe.com',
+    'https://hooks.stripe.com',
     'https://www.google.com',            // reCAPTCHA challenge iframe (if interactive falls back)
   ],
   'object-src': ["'none'"],
@@ -197,10 +201,6 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**.vercel-storage.com',
-      },
-      {
-        protocol: 'https',
         hostname: 'images.unsplash.com',
       },
       {
@@ -289,6 +289,14 @@ const nextConfig = {
       { source: '/onboard/:path*', headers: NOINDEX },
       { source: '/signup', headers: NOINDEX },
       { source: '/compare', headers: NOINDEX },
+      // Tell agents where the machine-readable material is, from the home page response itself.
+      {
+        source: '/',
+        headers: [{
+          key: 'Link',
+          value: '</llms.txt>; rel="describedby"; type="text/plain", </llms-full.txt>; rel="describedby"; type="text/markdown", </api/openapi.json>; rel="service-desc"; type="application/json"',
+        }],
+      },
     ];
   },
 
@@ -300,12 +308,24 @@ const nextConfig = {
   // token logic here. The confirmation page renders the correct brand based on
   // the client's business_unit.
   async rewrites() {
-    return [
-      {
-        source: '/api/campaigns/unsubscribe',
-        destination: 'https://www.fairoaksrealtygroup.com/api/campaigns/unsubscribe',
-      },
-    ];
+    return {
+      // Markdown versions of listing pages for AI agents: /listings/<slug>.md, or Accept: text/markdown on
+      // /listings/<slug>. Browsers never send text/markdown, so normal visitors are unaffected.
+      beforeFiles: [
+        { source: '/listings/:slug.md', destination: '/listings/:slug/md' },
+        {
+          source: '/listings/:slug',
+          has: [{ type: 'header', key: 'accept', value: '(.*)text/markdown(.*)' }],
+          destination: '/listings/:slug/md',
+        },
+      ],
+      afterFiles: [
+        {
+          source: '/api/campaigns/unsubscribe',
+          destination: 'https://www.fairoaksrealtygroup.com/api/campaigns/unsubscribe',
+        },
+      ],
+    };
   },
 };
 

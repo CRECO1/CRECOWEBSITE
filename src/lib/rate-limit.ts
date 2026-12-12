@@ -29,6 +29,8 @@
  */
 
 import type { NextRequest } from 'next/server';
+import { createHash } from 'node:crypto';
+import { resolveClientIp } from '@/lib/client-ip';
 
 interface Bucket {
   count: number;
@@ -58,21 +60,17 @@ function getNamespaceBuckets(namespace: string): Map<string, Bucket> {
  * unattributed traffic through unlimited.
  */
 export function clientIp(req: NextRequest): string {
-  // Prefer x-real-ip: on Vercel this is set by the platform to the true
-  // client IP and cannot be spoofed by a client-supplied header. Keying the
-  // rate limiter on it (rather than the LEFTMOST x-forwarded-for entry, which
-  // an attacker controls — send `X-Forwarded-For: 1.2.3.<rand>` and land in a
-  // fresh bucket every request) is what makes the throttle actually bind.
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp && realIp.trim()) return realIp.trim();
-  // Fallback: use the LAST x-forwarded-for hop — the one appended by the
-  // trusted edge proxy — not the client-supplied leftmost entry.
-  const xff = req.headers.get('x-forwarded-for');
-  if (xff) {
-    const parts = xff.split(',').map(s => s.trim()).filter(Boolean);
-    if (parts.length) return parts[parts.length - 1];
-  }
-  return 'unknown';
+  return resolveClientIp(req.headers);
+}
+
+/** An IPv6 visitor controls a whole /64, so limits key on that prefix, not the single address. IPv4 and "unknown" pass through unchanged. */
+export function ipBucket(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return groups.slice(0, 4).map(g => (g || '0').toLowerCase()).join(':') + '::/64';
 }
 
 export interface RateLimitOptions {
@@ -105,6 +103,7 @@ export function checkRateLimit(key: string, opts: RateLimitOptions): RateLimitRe
   const now = Date.now();
   const bucket = ns.get(key);
 
+  if (ns.size > 5000) { for (const [k, b] of ns) if (b.resetAt < now) ns.delete(k); if (ns.size > 5000) ns.clear(); }
   if (!bucket || bucket.resetAt < now) {
     // Fresh window — start a new bucket. count=1 for this request.
     const resetAt = now + opts.windowMs;
@@ -125,6 +124,38 @@ export function checkRateLimit(key: string, opts: RateLimitOptions): RateLimitRe
 }
 
 /**
+ * Shared limiter backed by the Supabase database (public.rl_hit, see
+ * supabase/migrations/0056_rate_limit_hits.sql). Used when no Redis is
+ * configured. If the function is not installed yet, the key is missing, or the
+ * call is slow or fails, it falls back to the in-memory limiter so a form can
+ * never be taken down by the limiter itself.
+ */
+async function checkRateLimitDb(key: string, opts: RateLimitOptions): Promise<RateLimitResult> {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !svc) return checkRateLimit(key, opts);
+  try {
+    const res = await fetch(`${base.replace(/\/$/, '')}/rest/v1/rpc/rl_hit`, {
+      method: 'POST',
+      headers: { apikey: svc, Authorization: `Bearer ${svc}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_key: `${opts.namespace}:${key}`, p_window_ms: opts.windowMs }),
+      signal: AbortSignal.timeout(1500),
+      cache: 'no-store',
+    });
+    if (!res.ok) return checkRateLimit(key, opts);
+    const rows = (await res.json()) as Array<{ hits?: number; ttl_ms?: number }>;
+    const hits = Number(rows?.[0]?.hits ?? 0);
+    if (!hits) return checkRateLimit(key, opts);
+    const ttl = Number(rows?.[0]?.ttl_ms ?? opts.windowMs);
+    const resetAt = Date.now() + (ttl > 0 ? ttl : opts.windowMs);
+    if (hits > opts.max) return { allowed: false, remaining: 0, resetAt };
+    return { allowed: true, remaining: Math.max(0, opts.max - hits), resetAt };
+  } catch {
+    return checkRateLimit(key, opts);
+  }
+}
+
+/**
  * Shared (cross-instance) limiter. When UPSTASH_REDIS_REST_URL and
  * UPSTASH_REDIS_REST_TOKEN are set (Vercel KV / Upstash integration), counts
  * live in Redis so the limit binds across serverless instances and cold
@@ -134,7 +165,7 @@ export function checkRateLimit(key: string, opts: RateLimitOptions): RateLimitRe
 export async function checkRateLimitShared(key: string, opts: RateLimitOptions): Promise<RateLimitResult> {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return checkRateLimit(key, opts);
+  if (!url || !token) return checkRateLimitDb(key, opts);
   try {
     const windowSec = Math.max(1, Math.ceil(opts.windowMs / 1000));
     const redisKey = `rl:${opts.namespace}:${key}`;
@@ -145,7 +176,7 @@ export async function checkRateLimitShared(key: string, opts: RateLimitOptions):
       signal: AbortSignal.timeout(1500),
       cache: 'no-store',
     });
-    if (!res.ok) return checkRateLimit(key, opts);
+    if (!res.ok) return checkRateLimitDb(key, opts);
     const out = (await res.json()) as Array<{ result?: number }>;
     const count = Number(out?.[0]?.result ?? 0);
     const pttl = Number(out?.[2]?.result ?? opts.windowMs);
@@ -173,7 +204,7 @@ export async function enforceRateLimit(
   req: NextRequest,
   opts: RateLimitOptions,
 ): Promise<Response | null> {
-  const ip = clientIp(req);
+  const ip = ipBucket(clientIp(req));
   const result = await checkRateLimitShared(ip, opts);
   if (result.allowed) return null;
   const retryAfterSeconds = Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000));
@@ -192,4 +223,30 @@ export async function enforceRateLimit(
       },
     },
   );
+}
+
+
+/**
+ * Gate for automatic email to an address a visitor TYPED INTO A FORM: no more than 2 per recipient per 24 hours and 150 an hour overall, so a form
+ * can't be used to mail-bomb someone from our domain or burn the sending quota. A "no" just skips the automatic reply (the lead is still saved and
+ * the broker still alerted), so a real visitor loses nothing but the courtesy email.
+ */
+export async function mailAllowed(emailRaw: string): Promise<boolean> {
+  const email = String(emailRaw ?? '').trim().toLowerCase();
+  if (!email) return false;
+  const key = createHash('sha256').update(email).digest('hex').slice(0, 24);
+  const per = await checkRateLimitShared(key, { namespace: 'mail-recipient', max: 2, windowMs: 24 * 3600_000 });
+  if (!per.allowed) return false;
+  const all = await checkRateLimitShared('all', { namespace: 'mail-global', max: 150, windowMs: 3600_000 });
+  return all.allowed;
+}
+
+/**
+ * Global brake on the TEAM alert emails (one per accepted lead / inquiry / tour request / lead-magnet signup). mailAllowed() above only covers
+ * the prospect auto-reply, so a script rotating IPs could flood the broker inbox and the Resend quota. The lead itself is always stored and
+ * pushed to the CRM; only the alert email is skipped once more than 40 have gone out in an hour.
+ */
+export async function teamAlertAllowed(): Promise<boolean> {
+  const all = await checkRateLimitShared('all', { namespace: 'team-alert-global', max: 40, windowMs: 3600_000 });
+  return all.allowed;
 }

@@ -30,7 +30,10 @@ import { formInputCls as inputCls } from '@/lib/form-styles';
 import { REMINDER_STAGES, type ReminderStage } from '@/lib/invoice-reminders';
 import { ModalBase } from '@/components/ui/ModalBase';
 import { logActivity } from '@/lib/activity-log';
+import { listInvoiceAttachments, uploadInvoiceAttachment, removeInvoiceAttachment, attachmentUrl, type InvoiceAttachmentInfo } from '@/lib/invoice-attachments';
 import { useToast } from '@/components/billing/Toast';
+import { turnOffPaymentLink, syncPaymentLink, restorePaymentLink } from '@/lib/turn-off-payment-link';
+import { backToDraftIfNeverSent } from '@/lib/invoice-draft';
 import { useWorkspaceOrThrow } from '@/components/billing/WorkspaceProvider';
 
 type Editable = Omit<Invoice, 'line_items'> & { line_items: InvoiceLineItem[] };
@@ -353,10 +356,11 @@ export default function InvoiceDetailPage() {
     }
   }
 
+  /** Back to the saved template, not to this invoice's own wording or the built-in text. */
   function resetCompose() {
     if (!invoice) return;
-    setComposeSubject(substituteTemplate(FALLBACK_TEMPLATE.default_subject, invoice));
-    setComposeMessage(substituteTemplate(FALLBACK_TEMPLATE.default_message, invoice));
+    setComposeSubject(substituteTemplate(emailTemplate.default_subject, invoice));
+    setComposeMessage(substituteTemplate(emailTemplate.default_message, invoice));
   }
 
   /**
@@ -395,6 +399,12 @@ export default function InvoiceDetailPage() {
     // derives the invoice's paid_amount + status — 'partial' when this
     // payment doesn't cover the full balance, 'paid' when it does. paidDate
     // is the cash-basis date the operator chose.
+    // The ledger never reclassifies a draft, so recording money on one takes it out of draft first.
+    const wasDraft = invoice.status === 'draft';
+    if (wasDraft) {
+      const { error: draftErr } = await supabase.from('invoices').update({ status: 'sent' }).eq('id', invoice.id);
+      if (draftErr) { setBusy(null); setError(draftErr.message); return; }
+    }
     const { data: payment, error } = await supabase
       .from('invoice_payments')
       .insert({
@@ -409,17 +419,13 @@ export default function InvoiceDetailPage() {
       .select('id')
       .single();
     if (error) {
+      if (wasDraft) await backToDraftIfNeverSent(invoice.id);
       setBusy(null);
       setError(error.message);
       return;
     }
-    // Once the invoice is fully paid, deactivate the Stripe Payment Link so
-    // the client can't pay again. Skip on a partial payment — the client
-    // still needs the link to pay the remaining balance. Best-effort.
-    if (fullyPaid && invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    // Paid in full turns the link off; a part payment swaps it for one that charges what is left.
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     setBusy(null);
     setMarkPaidOpen(false);
     logActivity({
@@ -440,6 +446,8 @@ export default function InvoiceDetailPage() {
           .delete()
           .eq('id', payment.id);
         if (undoErr) return;
+        await backToDraftIfNeverSent(invoice.id);
+        await restorePaymentLink(invoice.id, invoice.invoice_number);
         logActivity({
           action: 'reopened',
           entity_type: 'invoice',
@@ -474,6 +482,7 @@ export default function InvoiceDetailPage() {
     setBusy(null);
     if (error) { setError(error.message); return; }
     setCreditOpen(false);
+    await syncPaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'updated', entity_type: 'invoice', entity_id: invoice.id,
       entity_label: invoice.invoice_number, diff: { credit_added: amount, reason: creditReason.trim() || null },
@@ -486,6 +495,8 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_credits').delete().eq('id', creditId);
     setBusy(null);
     if (error) { setError(error.message); return; }
+    await backToDraftIfNeverSent(invoice.id);
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'updated', entity_type: 'invoice', entity_id: invoice.id,
       entity_label: invoice.invoice_number, diff: { credit_removed: creditId },
@@ -499,6 +510,8 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoice_payments').delete().eq('id', paymentId);
     setBusy(null);
     if (error) { setError(error.message); return; }
+    await backToDraftIfNeverSent(invoice.id);
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
     logActivity({
       action: 'reopened',
       entity_type: 'invoice',
@@ -514,21 +527,48 @@ export default function InvoiceDetailPage() {
     setBusy('reopen');
     // Remove all payments; the recalc trigger reverts the invoice to 'sent'
     // (effectiveStatus() re-derives 'overdue' on read) and clears paid fields.
-    const { error } = await supabase
+    const { data: removed, error } = await supabase
       .from('invoice_payments')
       .delete()
-      .eq('invoice_id', invoice.id);
-    setBusy(null);
+      .eq('invoice_id', invoice.id)
+      .select('id');
     if (error) {
+      setBusy(null);
       setError(error.message);
       return;
     }
+    // An invoice marked paid from the list used to get no payment row, so removing none recalculates nothing.
+    if (!removed?.length && Number(invoice.credited_amount ?? 0) < Number(invoice.total)) {
+      const { error: e } = await supabase.from('invoices')
+        .update({ status: 'sent', paid_amount: null, paid_at: null, paid_method: null })
+        .eq('id', invoice.id);
+      if (e) { setBusy(null); setError(e.message); return; }
+    }
+    await backToDraftIfNeverSent(invoice.id);
     logActivity({
       action: 'reopened',
       entity_type: 'invoice',
       entity_id: invoice.id,
       entity_label: invoice.invoice_number,
     });
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
+    setBusy(null);
+    await load();
+  }
+
+  /** A void invoice keeps its payments and credits, so its status comes back from them. */
+  async function reopenVoid() {
+    if (!invoice) return;
+    setBusy('reopen');
+    const settled = [...payments, ...credits].reduce((sum, row) => sum + Number(row.amount), 0);
+    const back = settled > 0
+      ? (settled >= Number(invoice.total) - 0.005 ? 'paid' : 'partial')
+      : (invoice.sent_at ? 'sent' : 'draft');
+    const { error } = await supabase.from('invoices').update({ status: back }).eq('id', invoice.id);
+    if (error) { setBusy(null); setError(error.message); return; }
+    logActivity({ action: 'reopened', entity_type: 'invoice', entity_id: invoice.id, entity_label: invoice.invoice_number, diff: { from: 'void' } });
+    await restorePaymentLink(invoice.id, invoice.invoice_number);
+    setBusy(null);
     await load();
   }
 
@@ -598,10 +638,7 @@ export default function InvoiceDetailPage() {
     const { error } = await supabase.from('invoices').update({ status: 'void' }).eq('id', invoice.id);
     if (error) { setBusy(null); setError(error.message); return; }
     // Kill the Stripe link so no one pays a void invoice
-    if (invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    await turnOffPaymentLink(invoice.id, invoice.invoice_number);
     setBusy(null);
     logActivity({
       action: 'voided',
@@ -625,6 +662,7 @@ export default function InvoiceDetailPage() {
           entity_label: invoice.invoice_number,
           diff: { via: 'undo' },
         });
+        await restorePaymentLink(invoice.id, invoice.invoice_number);
         await load();
       },
     });
@@ -643,10 +681,7 @@ export default function InvoiceDetailPage() {
     setBusy('delete');
     // Deactivate the Stripe link BEFORE soft-deleting the row — once
     // it's in trash we still don't want anyone hitting the pay URL.
-    if (invoice.stripe_payment_link_url) {
-      await fetch(`/api/invoices/${invoice.id}/deactivate-payment-link`, { method: 'POST' })
-        .catch(err => console.warn('Payment link deactivation failed (non-fatal):', err));
-    }
+    await turnOffPaymentLink(invoice.id, invoice.invoice_number);
     const { error } = await supabase
       .from('invoices')
       .update({ deleted_at: new Date().toISOString() })
@@ -766,6 +801,8 @@ export default function InvoiceDetailPage() {
       }
     }
 
+    await syncPaymentLink(draft.id, draft.invoice_number);
+
     setBusy(null);
     setEditing(false);
     setDraft(null);
@@ -810,12 +847,19 @@ export default function InvoiceDetailPage() {
   //   2. Global template substituted against this invoice
   //
   // Then render that into the preview iframe via buildInvoiceEmailPreview.
+  // The workspace W-9 goes out with every invoice, so the preview lists it too.
+  const [previewW9, setPreviewW9] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from('invoice_settings').select('w9_storage_path, w9_filename').eq('workspace_id', workspace.id).maybeSingle()
+      .then(({ data }) => setPreviewW9(data?.w9_storage_path ? (data.w9_filename || 'W-9.pdf') : null));
+  }, [workspace.id]);
+
   const previewHtml = useMemo(() => {
     if (!view) return '';
     const subject = view.email_subject || substituteTemplate(emailTemplate.default_subject, view);
     const message = view.email_message || substituteTemplate(emailTemplate.default_message, view);
-    return buildInvoiceEmailPreview({ invoice: view, subject, message });
-  }, [view, emailTemplate]);
+    return buildInvoiceEmailPreview({ invoice: view, subject, message, extraAttachments: previewW9 ? [previewW9] : [] });
+  }, [view, emailTemplate, previewW9]);
 
   if (!invoice && !error) {
     return <div className="min-h-screen bg-background-cream flex items-center justify-center text-foreground-muted">Loading…</div>;
@@ -892,8 +936,8 @@ export default function InvoiceDetailPage() {
                     </button>
                   </>
                 )}
-                {status === 'paid' && (
-                  <button type="button" onClick={reopenInvoice} disabled={busy === 'reopen'} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-4 py-2 text-body-sm text-foreground-muted hover:text-primary disabled:opacity-60">
+                {(status === 'paid' || (status === 'void' && !invoice.deleted_at)) && (
+                  <button type="button" onClick={status === 'void' ? reopenVoid : reopenInvoice} disabled={busy === 'reopen'} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-4 py-2 text-body-sm text-foreground-muted hover:text-primary disabled:opacity-60">
                     <RotateCw className="h-4 w-4" /> Reopen
                   </button>
                 )}
@@ -911,8 +955,9 @@ export default function InvoiceDetailPage() {
                         .from('invoices')
                         .update({ deleted_at: null })
                         .eq('id', invoice.id);
+                      if (e) { setBusy(null); setError(e.message); return; }
+                      await restorePaymentLink(invoice.id, invoice.invoice_number);
                       setBusy(null);
-                      if (e) { setError(e.message); return; }
                       logActivity({
                         action: 'restored',
                         entity_type: 'invoice',
@@ -1075,11 +1120,11 @@ export default function InvoiceDetailPage() {
                     <a href={view.stripe_payment_link_url} target="_blank" rel="noopener noreferrer" className="block text-body-sm text-gold-dark hover:underline break-all">
                       {view.stripe_payment_link_url}
                     </a>
-                    <p className="text-caption text-foreground-muted">Card + ACH enabled. Stripe will auto-mark this invoice paid when the customer checks out.</p>
+                    <p className="text-caption text-foreground-muted">Bank transfer (ACH) only. Stripe will auto-mark this invoice paid when the customer checks out.</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-caption text-foreground-muted">No payment link yet. Generate one for card + ACH checkout, or paste a manually-created Stripe link via Edit.</p>
+                    <p className="text-caption text-foreground-muted">No payment link yet. Generate one for bank (ACH) checkout, or paste a manually-created Stripe link via Edit.</p>
                     <button
                       type="button"
                       onClick={generatePaymentLink}
@@ -1091,6 +1136,8 @@ export default function InvoiceDetailPage() {
                   </div>
                 )}
               </Card>
+
+              <AttachmentsCard invoiceId={invoice.id} workspaceId={invoice.workspace_id} locked={invoice.status === 'void'} />
 
               {/* Payment reminders — only relevant once the invoice has been
                   sent. Drafts don't get reminders. */}
@@ -1380,7 +1427,7 @@ export default function InvoiceDetailPage() {
                   <iframe
                     srcDoc={previewHtml}
                     title="Invoice email preview"
-                    sandbox=""
+                    sandbox="allow-popups allow-popups-to-escape-sandbox"
                     className="w-full h-[640px] rounded-lg border border-border bg-background-cream"
                   />
                 </div>
@@ -1667,6 +1714,76 @@ export default function InvoiceDetailPage() {
   );
 }
 
+
+/**
+ * Files that go out with this invoice's email (signed proposal, contract…), plus whether the workspace
+ * W-9 will be attached. Stored in the private tax-documents bucket under invoices/<id>/ (lib/invoice-attachments).
+ */
+function AttachmentsCard({ invoiceId, workspaceId, locked }: { invoiceId: string; workspaceId: string; locked: boolean }) {
+  const [files, setFiles] = useState<InvoiceAttachmentInfo[] | null>(null);
+  const [w9Name, setW9Name] = useState<string | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const reload = useCallback(async () => {
+    setFiles(await listInvoiceAttachments(supabase, invoiceId));
+    const { data } = await supabase.from('invoice_settings').select('w9_storage_path, w9_filename').eq('workspace_id', workspaceId).maybeSingle();
+    setW9Name(data?.w9_storage_path ? (data.w9_filename || 'W-9.pdf') : null);
+  }, [invoiceId, workspaceId]);
+  useEffect(() => { reload(); }, [reload]);
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true); setErr(null);
+    const r = await uploadInvoiceAttachment(supabase, invoiceId, file);
+    if (!r.ok) setErr(r.error);
+    await reload();
+    setBusy(false);
+  }
+  async function open(path: string) {
+    const url = await attachmentUrl(supabase, path);
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+  async function remove(a: InvoiceAttachmentInfo) {
+    if (!window.confirm(`Remove ${a.filename} from this invoice? It won't be attached to the email anymore.`)) return;
+    setBusy(true);
+    if (!(await removeInvoiceAttachment(supabase, a.path))) setErr('Could not remove that file.');
+    await reload();
+    setBusy(false);
+  }
+
+  return (
+    <Card title="Attachments">
+      <div className="space-y-2">
+        <p className="text-caption text-foreground-muted">Sent with the invoice email, along with the invoice PDF.</p>
+        <ul className="space-y-1.5">
+          <li className="flex items-center justify-between gap-2 text-body-sm">
+            <span>📎 Invoice PDF</span><span className="text-caption text-foreground-muted">always</span>
+          </li>
+          <li className="flex items-center justify-between gap-2 text-body-sm">
+            {w9Name === undefined ? <span className="text-foreground-muted">Checking W-9…</span>
+              : w9Name ? <><span>📎 {w9Name}</span><span className="text-caption text-foreground-muted">W-9 on file</span></>
+              : <><span className="text-red-700">No W-9 on file</span><Link href="/billing/invoices/settings" className="text-caption text-gold-dark hover:underline">Add in settings</Link></>}
+          </li>
+          {(files ?? []).map(a => (
+            <li key={a.path} className="flex items-center justify-between gap-2 text-body-sm">
+              <button type="button" onClick={() => open(a.path)} className="text-left text-gold-dark hover:underline break-all">📎 {a.filename}</button>
+              {!locked && <button type="button" onClick={() => remove(a)} disabled={busy} className="text-caption text-foreground-muted hover:text-red-700">Remove</button>}
+            </li>
+          ))}
+        </ul>
+        {!locked && (
+          <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-body-sm font-semibold hover:bg-surface-subtle ${busy ? 'opacity-60' : ''}`}>
+            <input type="file" accept="application/pdf,.pdf" className="sr-only" onChange={onPick} disabled={busy} />
+            {busy ? 'Working…' : '+ Attach a PDF'}
+          </label>
+        )}
+        {err && <p className="text-caption text-red-700">{err}</p>}
+      </div>
+    </Card>
+  );
+}
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (

@@ -9,7 +9,7 @@ import { buildSignupContext } from '@/lib/signup-context';
 import { leadSourceLabel } from '@/lib/lead-source-label';
 import { checkEmailQuality } from '@/lib/email-quality';
 import { pushToCrm, isSubscriptionSource } from '@/lib/crm';
-import { enforceRateLimit } from '@/lib/rate-limit';
+import { enforceRateLimit, mailAllowed, teamAlertAllowed } from '@/lib/rate-limit';
 import { scoreLead, tierSubjectLabel, tierColor } from '@/lib/lead-score';
 import { leadAlertRecipients, leadCrmOwners } from '@/lib/lead-owner';
 import { getLeadOwner } from '@/lib/broker';
@@ -40,8 +40,8 @@ function valuationConfirmationHtml(name: string): string {
         </a>
       </div>
       <h2 style="margin:0 0 16px;color:#1A1A1A;font-size:20px">Got it, ${safeName}.</h2>
-      <p style="line-height:1.6">Thanks for using the CRECO valuation tool. <strong style="color:#1A1A1A">Zachary A. Stovall, CRECO&#39;s broker/owner, will get your full Broker Opinion of Value back to you the same business day</strong> &mdash; a personal read on your property, not an auto-reply.</p>
-      <p style="line-height:1.6;margin-top:16px"><strong>What the Broker Opinion of Value covers that the instant range can&#39;t:</strong></p>
+      <p style="line-height:1.6">Thanks for using the CRECO valuation tool. <strong style="color:#1A1A1A">Zachary A. Stovall, CRECO&#39;s broker/owner, will follow up personally about your Broker Opinion of Value</strong> &mdash; a personal read on your property, not an auto-reply.</p>
+      <p style="line-height:1.6;margin-top:16px"><strong>What the Broker Opinion of Value covers that the preliminary range can&#39;t:</strong></p>
       <ul style="line-height:1.7;color:#3B3B3B;padding-left:20px">
         <li>Comparable Texas commercial transactions from the last 12 months in your submarket</li>
         <li>Lease analysis — WALT, tenant credit, escalators, expense recovery structure</li>
@@ -237,6 +237,9 @@ export async function POST(req: NextRequest) {
     // Anti-spam: reCAPTCHA v3 score check (no-op if RECAPTCHA_SECRET_KEY unset)
     const captcha = await verifyRecaptcha(recaptchaToken);
     if (!captcha.ok) {
+      // Without this a blocked submission leaves no trace of why. No personal
+      // details: just enough to tell a bot from a lost lead.
+      console.warn('[leads] rejected on spam check', { reason: captcha.reason, score: captcha.score ?? null, source });
       return NextResponse.json({ error: 'Spam check failed', reason: captcha.reason }, { status: 400 });
     }
 
@@ -413,7 +416,7 @@ export async function POST(req: NextRequest) {
       // recipient of the notification, we don't want a malicious submission
       // to be able to inject markup into the inbox view. replyTo=lead's email
       // so the broker can just hit Reply to respond to the prospect directly.
-      if (!isSubscription) await resend.emails.send({
+      if (!isSubscription && await teamAlertAllowed()) await resend.emails.send({
         from: getFromEmail(),
         to: leadAlertRecipients(owner),
         replyTo: email,
@@ -443,7 +446,7 @@ export async function POST(req: NextRequest) {
       const isValuation = source === 'valuation-request';
       // Market-report signups were promised "Free. No call." — the generic
       // "we'll be in touch" acknowledgement contradicts that, so skip it.
-      if (!isSubscription) await resend.emails.send({
+      if (!isSubscription && await mailAllowed(email)) await resend.emails.send({
         from: getFromEmail(),
         to: email,
         subject: isValuation

@@ -256,7 +256,7 @@ export const SUBMARKETS: SubmarketEntry[] = [
     tagline: 'DFW\'s premier corporate-relocation submarket',
     metaTitle: 'Frisco Commercial Real Estate | Class A Office, Retail, Industrial | CRECO',
     metaDescription:
-      'Frisco commercial real estate — DFW\'s premier corporate-relocation submarket and home to The Star, the PGA, and dozens of corporate HQ relocations. Class A office, retail, and industrial leasing + investment sales from CRECO.',
+      'Frisco commercial real estate — DFW\'s premier corporate-relocation submarket and home to The Star, the PGA, and a steady run of corporate relocations. Class A office, retail, and industrial leasing + investment sales from CRECO.',
     keywords: [
       'frisco commercial real estate',
       'frisco office space',
@@ -277,16 +277,64 @@ export const SUBMARKETS: SubmarketEntry[] = [
       heroSubhead:
         'Class A office, lifestyle retail, mixed-use, and flex space across Frisco — anchored by The Star (Cowboys HQ), the PGA of America\'s national headquarters, and a continuous pipeline of corporate relocations. CRECO covers tenant representation, owner services, and investment sales across Collin County.',
       marketStats: [
-        { label: 'Class A office rents',         value: '$36–44/SF',  context: 'gross, premium suburban' },
-        { label: 'Office vacancy (Frisco core)', value: '~12%',       context: 'tightest in the DFW suburban submarket' },
-        { label: 'Population growth',            value: '+6%/yr',     context: 'fastest-growing US city its size' },
-        { label: 'Corporate HQ relocations',     value: 'Top 3',      context: 'US cities since 2018' },
+        { label: 'Class A office rent',          value: '$44.62–$45.38', context: '/SF full service, Q3 2026 (CBRE Far North Dallas, Cushman Legacy/Frisco)' },
+        { label: 'Office vacancy',               value: '22.5–23.8%',    context: 'Q3 2026, close to the DFW metro\'s 23.7–24.6%' },
+        { label: 'Office net absorption, YTD',   value: '+0.93–1.06M SF',context: 'the most of any submarket in both reports (Cushman, CBRE)' },
+        { label: 'Office under construction',    value: '289,687 SF',    context: 'Legacy/Frisco, Q3 2026 (Cushman & Wakefield)' },
       ],
       marketIntro: [
-        'Frisco is the most concentrated story of Texas\'s corporate-relocation decade. Toyota North America\'s 2017 move to neighboring Plano set the tone for the corridor. Keurig Dr Pepper and Jamba put headquarters here, and Frisco has drawn a steady run of corporate offices since. The Cowboys built The Star here. The PGA of America moved its national headquarters here. The relocations aren\'t over — Frisco\'s 2026 pipeline of announced corporate moves rivals 2018-19 peaks.',
-        'The CRE consequence: Frisco Class A office is one of the few US suburban office submarkets that\'s actually tightening, not softening. New trophy buildings deliver and lease within 18 months. Tenants pay $36–44/SF gross for the corporate-relocation premium. Retail — particularly in the Frisco Square and Stonebriar corridor — runs at sub-5% vacancy with premium rents in every category from grocery-anchored to restaurant pad sites.',
-        'Industrial is the smaller story but real. The DFW logistics network extends north into Frisco/Plano, with small-bay and last-mile distribution serving the explosive Collin County population. Most of the bulk industrial sits further south (Alliance, South Dallas) but the small-bay 20K–60K SF segment is genuinely tight in Collin County and trades at premium per-SF prices.',
+        'Frisco has been one of the main destinations of Texas\'s corporate-relocation decade. Toyota Motor North America opened its headquarters in neighboring Plano in July 2017, and the Dallas Cowboys moved their headquarters and training complex to The Star in July 2016. In February 2019 Keurig Dr Pepper announced a 350,000 SF build-to-suit Texas headquarters at The Star, one of its two headquarters, planned for 2021. The relocations have continued: the Frisco Economic Development Corporation supported 14 corporate office relocations and expansions in fiscal 2025 (nine without financial incentives, expected to create or retain more than 3,100 jobs), and in March 2026 Public Storage chose Frisco for a 119,000 SF headquarters, the largest out-of-state headquarters relocation by square footage in Dallas–Fort Worth since 2021.',
+        'The CRE consequence: Frisco is one of the strongest office recoveries in DFW, though not yet a tight market. In Q3 2026 Cushman & Wakefield\'s Legacy/Frisco submarket absorbed 179,490 SF (929,796 SF year to date, the most of any of its submarkets), and CBRE\'s Far North Dallas submarket, which covers Frisco, absorbed 733,000 SF in the quarter. Vacancy is still 22.5% to 23.8%, close to the metro average, and Class A asks $44.62 to $45.38/SF full service against about $40 for the metro. Retail is tight across the metro: Matthews put Dallas–Fort Worth retail vacancy at 5.1% in Q3 2026 with a record $25.56/SF average asking rent, and the 8.03M SF under construction is concentrated in North Collin County, where it equals 23.2% of existing stock. Matthews does not publish Frisco-level retail figures.',
+        'Industrial is the smaller story but real. The DFW logistics network extends north into Frisco/Plano, with small-bay and last-mile distribution serving the explosive Collin County population. Most of the bulk industrial sits further south (Alliance, South Dallas) but Collin County is where the metro\'s higher industrial rents are: CBRE shows Allen/McKinney at $15.24/SF NNN and Plano at $14.37, against $10.39 for the whole metro in Q3 2026. Frisco itself is not broken out in the published reports; see the nearby data below.',
       ],
+      introSources: [
+        { label: 'Toyota, new North American headquarters opening (Jul 6 2017)', url: 'https://pressroom.toyota.com/toyota-opens-billion-dollar-north-american-headquarters-texas/' },
+        { label: 'CBS Texas, Cowboys move to The Star (Jul 21 2016)', url: 'https://www.cbsnews.com/texas/news/dallas-cowboys-make-their-official-move-to-the-star-in-frisco/' },
+        { label: 'Community Impact, Keurig Dr Pepper Texas headquarters (Feb 21 2019)', url: 'https://communityimpact.com/plano/business/keurig-dr-pepper-announces-relocation-of-texas-headquarters-to-frisco/' },
+        { label: 'Frisco EDC, 2025 business investment (Feb 3 2026)', url: 'https://friscoedc.com/news/frisco-economic-development-corporation-attracts-significant-business-investment-in-2025' },
+        { label: 'Frisco EDC, Public Storage headquarters (Mar 6 2026)', url: 'https://friscoedc.com/news/public-storage-chooses-frisco-for-major-headquarters-relocation-largest-in-dfw-since-2021' },
+        { label: 'Matthews, Dallas–Fort Worth Retail Market Report Q3 2026 (Oct 26 2026)', url: 'https://www.matthews.com/insights/dallas-fort-worth-retail-market-report-q3-2026' },
+      ],
+      dataBoxes: [
+        {
+          overline: 'Office data in and near Frisco',
+          heading: 'Office figures, Q3 2026',
+          lead: 'Cushman & Wakefield tracks Frisco together with Legacy as one submarket. CBRE has no Frisco row; its map places Frisco within Far North Dallas, which covers a wider area (48.3M SF). The Richardson/Plano and metro rows are for comparison.',
+          head: ['Q3 2026', 'Vacancy', 'Asking rent', 'Class A rent', 'Net absorption'],
+          rows: [
+            ['Legacy/Frisco (Cushman)', '22.5%', '$43.46', '$45.38', '+179,490 SF'],
+            ['Far North Dallas (CBRE)', '23.8%', '$39.37', '$44.62', '+733,000 SF'],
+            ['Richardson/Plano (Cushman)', '18.2%', '$26.98', '$30.17', '−50,605 SF'],
+            ['Richardson/Plano (CBRE)', '19.0%', '$27.04', '$29.67', '−68,000 SF'],
+            ['DFW metro (Cushman)', '23.7%', '$34.14', '$39.94', '+156,935 SF'],
+            ['DFW metro (CBRE)', '24.6%', '$35.09', '$40.10', '+1.00M SF'],
+          ],
+          note: 'Rents are asking rents in $/SF per year, full service (gross). Asking rent is what landlords list, not what tenants pay. The two firms draw submarket boundaries differently, so compare each firm with its own metro figure. Cushman & Wakefield counts 289,687 SF under construction in Legacy/Frisco, including Fields West Building L (66,899 SF), which began foundation work in Q3.',
+          sources: [
+            { label: 'Cushman & Wakefield, MarketBeat Dallas/Fort Worth Office Q3 2026', url: 'https://www.cushmanwakefield.com/en/united-states/insights/us-marketbeats/dallas-ft-worth-marketbeats/office' },
+            { label: 'CBRE, Dallas/Fort Worth Office Figures Q3 2026 (Oct 9 2026)', url: 'https://www.cbre.com/insights/figures/dallas-fort-worth-office-figures-q3-2026' },
+          ],
+        },
+        {
+        overline: 'Industrial data near Frisco',
+        heading: 'Nearby industrial figures, Q3 2026',
+        lead: 'Frisco is not one of CBRE\'s ten Dallas–Fort Worth industrial districts, and Cushman & Wakefield does not publish a submarket table, so there is no Frisco-only industrial figure. The closest published districts are Allen/McKinney and Plano in Collin County, shown here with the metro and with small buildings metro-wide.',
+        head: ['Q3 2026 (CBRE)', 'Vacancy', 'Asking rent NNN', 'Net absorption', 'Under construction'],
+        rows: [
+          ['Allen/McKinney', '7.6%', '$15.24', '+411,000 SF', '1.25M SF'],
+          ['Plano', '8.2%', '$14.37', '−201,000 SF', '558,000 SF'],
+          ['Northeast Dallas district', '7.4%', '$12.54', '+766,000 SF', '3.76M SF'],
+          ['DFW metro', '7.8%', '$10.39', '+6.44M SF', '33.91M SF'],
+          ['Metro, buildings under 50K SF', '6.4%', '$12.63', '−968,000 SF', '168,000 SF'],
+          ['Metro, R&D/flex', '6.4%', '$12.83', '−258,000 SF', '168,000 SF'],
+        ],
+        note: 'Asking rent is the average direct asking rate in $/SF per year. CBRE\'s Northeast Dallas district groups Allen/McKinney, Plano, NE Dallas/Garland, Richardson and Rockwall. The small-building and R&D/flex rows are metro-wide, not Frisco. Rents here are what landlords ask, not what tenants pay.',
+        sources: [
+          { label: 'CBRE, Dallas/Fort Worth Industrial Figures Q3 2026 (Oct 9 2026)', url: 'https://www.cbre.com/insights/figures/dallas-fort-worth-industrial-figures-q3-2026' },
+        ],
+        },
+      ],
+
       servicesIntro: [
         'CRECO\'s Frisco practice is heaviest in two areas: Class A office tenant representation for corporate-relocation candidates and growing local employers, and high-end retail leasing in the Frisco Square / Stonebriar / The Star ecosystem.',
         'For corporate tenants evaluating Frisco, our work starts before the location decision — we model net occupancy economics, run comparative-submarket analyses across DFW (Frisco vs Plano vs Las Colinas vs Uptown), and structure the actual lease to maximize TI, abatement, and renewal flexibility. Frisco demands aggressive structure because the corporate-relocation premium gets quoted casually by listing brokers.',
@@ -603,9 +651,9 @@ export const SUBMARKETS: SubmarketEntry[] = [
     parentMetro: 'hill-country',
     shortLabel: 'New Braunfels',
     tagline: 'I-35 corridor\'s fastest-growing Hill Country market',
-    metaTitle: 'New Braunfels Commercial Real Estate | Retail, Industrial, Office | CRECO',
+    metaTitle: 'New Braunfels Commercial Real Estate for Sale & Lease | CRECO',
     metaDescription:
-      'New Braunfels commercial real estate — the I-35 corridor\'s fastest-growing Hill Country market between Austin and San Antonio. Retail, industrial, office, and investment advisory from CRECO.',
+      'New Braunfels retail, industrial and office space for lease, plus shopping centers and commercial property for sale. Talk to a CRECO broker about Comal County.',
     keywords: [
       'new braunfels commercial real estate',
       'new braunfels retail for lease',
@@ -624,10 +672,10 @@ export const SUBMARKETS: SubmarketEntry[] = [
       heroSubhead:
         'Retail, industrial, office, and investment property across New Braunfels — one of the fastest-growing small-mid cities in America, anchored by I-35 between Austin and San Antonio. Strong retail demand, expanding industrial inventory, and a mature Class B office base. CRECO covers tenant rep, owner services, and investment sales across Comal County.',
       marketStats: [
-        { label: 'Population growth',     value: 'Top 5',       context: 'fastest-growing US cities its size' },
-        { label: 'Retail vacancy',        value: '~5%',         context: 'tightest in primary growth centers' },
-        { label: 'Industrial inventory',  value: 'Growing',     context: 'I-35 corridor absorption strong' },
-        { label: 'Hospitality demand',    value: 'Strong',      context: 'Schlitterbahn + Gruene draw' },
+        { label: 'Population growth',     value: '+27.8%',      context: 'Comal County, 2020 to 2025 (Community Impact)' },
+        { label: 'Retail vacancy',        value: '2.7%',        context: 'Comal County, Q3 2026 (Partners)' },
+        { label: 'Retail asking rent',    value: '$27.85',      context: 'per SF NNN, Comal County, Q3 2026 (Partners)' },
+        { label: 'Industrial vacancy',    value: '11.3–11.8%',  context: 'Comal County, Q3 2026 (Cushman & Wakefield, Partners)' },
       ],
       marketIntro: [
         'New Braunfels has been one of America\'s fastest-growing cities its size for a decade running. Population growth driven by the I-35 corridor between Austin and San Antonio, hospitality and lifestyle appeal (Gruene, Schlitterbahn, the Comal and Guadalupe rivers), and an increasingly diverse local economy. The result is a CRE market that\'s emerged from "small-town Texas" into a real submarket with depth across retail, industrial, and office.',

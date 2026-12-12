@@ -183,6 +183,7 @@ export function TourSchedulerForm({ listingSlug, listingTitle, listingAddress, b
           <span className="block text-caption uppercase tracking-widest text-foreground-muted mb-1">Phone (optional)</span>
           <input
             type="tel"
+            autoComplete="tel"
             value={phone}
             onChange={e => setPhone(e.target.value)}
             className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-body-sm text-primary focus:outline-none focus:border-gold-dark"
@@ -195,6 +196,7 @@ export function TourSchedulerForm({ listingSlug, listingTitle, listingAddress, b
         <span className="block text-caption uppercase tracking-widest text-foreground-muted mb-1">Email *</span>
         <input
           type="email"
+          autoComplete="email"
           required
           value={email}
           onChange={e => setEmail(e.target.value)}

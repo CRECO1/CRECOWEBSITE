@@ -12,9 +12,9 @@ import { PhoneCallText } from '@/components/marketing/PhoneCallText';
 
 const navLinks = [
   { href: '/listings', label: 'Properties' },
+  // One door for services: /owner-services is linked from the /services page (and the footer), not a second menu item.
   { href: '/services', label: 'Services' },
-  { href: '/owner-services', label: 'Owner Services' },
-  { href: '/property-valuation', label: 'Free Valuation' },
+  { href: '/property-valuation', label: 'Valuation' },
   { href: '/insights', label: 'Insights' },
   { href: '/about', label: 'About' },
   // Contact Us is a plain nav link like the rest (owner's call — not a button). The /contact page + form existed but nothing
@@ -31,7 +31,11 @@ interface HeaderProps {
 export function Header({ variant = 'default', phone = '(210) 817-3443' }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
+  const [isHidden, setIsHidden] = React.useState(false);
   const pathname = usePathname();
+  // On the property grid the nav slides away while scrolling down (more room for the cards)
+  // and returns the moment the visitor scrolls back up.
+  const autoHide = pathname === '/listings';
 
   // Mobile menu a11y: while the full-screen overlay is open, lock body scroll
   // (it previously let the page scroll behind it) and close on Escape (there
@@ -49,12 +53,31 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
   }, [isMenuOpen]);
 
   React.useEffect(() => {
+    let lastY = window.scrollY;
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      const y = window.scrollY;
+      setIsScrolled(y > 20);
+      if (autoHide) {
+        const delta = y - lastY;
+        if (y < 120) setIsHidden(false);
+        else if (delta > 6) setIsHidden(true);
+        else if (delta < -6) setIsHidden(false);
+      }
+      lastY = y;
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [autoHide]);
+
+  const navHidden = autoHide && isHidden && !isMenuOpen;
+  // Lets the page's sticky filter bar slide up into the freed space (see ListingsClient).
+  React.useEffect(() => {
+    document.documentElement.toggleAttribute('data-nav-hidden', navHidden);
+    return () => document.documentElement.removeAttribute('data-nav-hidden');
+  }, [navHidden]);
+
+  // Owner Services sits under Services, so that item stays highlighted there.
+  const isCurrent = (href: string) => pathname === href || (href === '/services' && pathname === '/owner-services');
 
   const isTransparent = variant === 'transparent' && !isScrolled;
   const textShadowStyle = isTransparent ? { textShadow: '0 2px 4px rgba(0,0,0,0.5)' } : {};
@@ -64,6 +87,7 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
       data-track-section="nav"
       className={cn(
         'fixed left-0 right-0 top-0 z-50 transition-all duration-300',
+        navHidden && '-translate-y-full',
         isTransparent
           ? 'bg-gradient-to-b from-black/40 to-transparent'
           : 'bg-white shadow-sm',
@@ -129,12 +153,12 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
                       isTransparent
                         ? 'text-white hover:text-gold-light'
                         : 'text-primary hover:text-gold',
-                      pathname === link.href && 'text-gold'
+                      isCurrent(link.href) && 'text-gold'
                     )}
                     style={textShadowStyle}
                   >
                     {link.label}
-                    {pathname === link.href && (
+                    {isCurrent(link.href) && (
                       <span className="absolute -bottom-1 left-0 h-0.5 w-full bg-gold" />
                     )}
                   </Link>
@@ -214,7 +238,9 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
 
       {/* Mobile Menu */}
       {isMenuOpen && variant !== 'minimal' && (
-        <div id="mobile-menu" className="fixed inset-0 top-20 z-40 bg-white xl:hidden">
+        /* Must scroll on its own: body scroll is locked while open, so without this
+           the bottom links and Call/Text are unreachable on short screens. */
+        <div id="mobile-menu" className="fixed inset-0 top-20 z-40 overflow-y-auto overscroll-contain bg-white pb-[env(safe-area-inset-bottom)] xl:hidden">
           <Container>
             <nav className="flex flex-col py-8">
               {navLinks.filter(link => !('isHighlight' in link && link.isHighlight)).map((link) => (
@@ -225,7 +251,7 @@ export function Header({ variant = 'default', phone = '(210) 817-3443' }: Header
                   className={cn(
                     'border-b border-border py-4 text-heading font-medium text-primary transition-colors',
                     'hover:text-gold',
-                    pathname === link.href && 'text-gold'
+                    isCurrent(link.href) && 'text-gold'
                   )}
                 >
                   {link.label}
